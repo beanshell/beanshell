@@ -290,7 +290,7 @@ class BSHArrayInitializer extends SimpleNode {
                 return BshArray.toEntries(type, value);
             return Types.castObject(value, type, Types.CAST);
         } catch ( UtilEvalError e ) {
-            e.toEvalError(this, callstack);
+            throw e.toEvalError("Error in array initializer", this, callstack);
         }
         return value;
     }
