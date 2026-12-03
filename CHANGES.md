@@ -5,8 +5,6 @@
 
 A property getter or setter that throws now hands the script its own exception, as calling it as a method does, so `try { b.name; } catch (IllegalStateException e)` catches it. This covers Java getters and setters (`b.name`, `b{"name"}`, `Boom.name`, `b.name = 1`), scripted getters and setters (`getName()` then `name`), and a bean initializer such as `Thread t = {priority=100}`. Before, a getter that threw gave `void`, so a comparison was silently `false`; a setter that threw was reported as `No such property`; and a scripted accessor's error couldn't be caught. Java code that calls `Reflect.getObjectProperty` or `Reflect.setObjectProperty` must now handle a `UtilEvalError` (#921).
 
-Fixed assigning a name that a scripted setter in scope matches, such as `foo = 5` after `setFoo(v) { ... }`, ending the script with `unknown error`. The setter runs now, as reading `foo` already calls `getFoo()`.
-
 `obj{"name"}` when nothing has that name is an error that a script can catch, `No such property: name`, for a Java object, a class or a scripted object, as `obj.name` is. Before, it gave `null`, and in earlier 3.0 releases it ended the script with `java.lang.Error: HERE!`, `unknown error` or `internal Error`. A missing map key gives `void`, the same as `m.name`; a key whose value is `null` gives `null` (#922).
 
 ## 3.0.0 RC3

@@ -1533,11 +1533,8 @@ public class NameSpace
      * @return true, if successful
      * @throws UtilEvalError the util eval error */
     boolean attemptSetPropertyValue(final String propName, final Object value,
-            Interpreter interp) throws UtilEvalError {
-        // an assignment has no interpreter at hand, use the one that made
-        // this namespace's class manager
-        if (interp == null)
-            interp = this.getClassManager().getDeclaringInterpreter();
+            final Interpreter interp) throws UtilEvalError {
+        // no interpreter means a plain assignment, which creates a variable as in 2.x
         if (interp == null)
             return false;
         final String accessorName = Reflect.accessorName(Reflect.SET_PREFIX, propName);
