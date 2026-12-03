@@ -1,6 +1,8 @@
 # BeanShell changelog
 
 
+## 3.0.1 (in progress)
+
 ## 3.0.0
 
 A class whose method or constructor signature names a type that can't be found, such as `class C { NoSuchType m() { ... } }`, or a Java class whose signature names a class missing from the classpath, now fails where it's first used with a `NoClassDefFoundError` that a script can catch, and `eval()` callers get an `EvalError`. Before, the error ended the interpreter, skipping `catch` and `finally` blocks. Once the missing class is declared, the next use works (#926).
