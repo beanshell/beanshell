@@ -407,9 +407,9 @@ public class NameSpace
                 throw new UtilEvalError(
                         "(Strict Java mode) Assignment to undeclared variable: "
                                 + name);
+            final This ths = this.existingThis();
             final boolean setProp = this.attemptSetPropertyValue(name, value,
-                    null != thisReference ? thisReference.declaringInterpreter
-                    : null);
+                    null != ths ? ths.declaringInterpreter : null);
             if (setProp)
                 return;
             // If recurse, set global untyped var, else set it here.
@@ -570,6 +570,11 @@ public class NameSpace
     public This getThis(final Interpreter declaringInterpreter) {
         if (this.thisReference == null)
             this.thisReference = This.getThis(this, declaringInterpreter);
+        return this.thisReference;
+    }
+
+    /** The 'this' that getThis() would return, or null rather than create one. */
+    This existingThis() {
         return this.thisReference;
     }
 
@@ -1537,7 +1542,7 @@ public class NameSpace
      * @throws UtilEvalError the util eval error */
     boolean attemptSetPropertyValue(final String propName, final Object value,
             final Interpreter interp) throws UtilEvalError {
-        // no interpreter means a plain assignment, which creates a variable as in 2.x
+        // no 'this' to run a setter on, so the assignment creates a variable as in 2.x
         if (interp == null)
             return false;
         final String accessorName = Reflect.accessorName(Reflect.SET_PREFIX, propName);

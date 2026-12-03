@@ -56,4 +56,41 @@ public class ScriptedSetterAssignmentTest {
             "o.setBar(7);",
             "return o.bar == void;"));
     }
+
+    @Test
+    public void assignment_in_a_block_calls_setter_like_its_method() throws Exception {
+        assertEquals(6, eval(
+            "seen = 0;",
+            "setZz(v) { seen = v; }",
+            "this;",
+            "if (true) { zz = 6; }",
+            "return seen;"));
+    }
+
+    @Test
+    public void assignment_in_a_block_sets_imported_object_property() throws Exception {
+        assertEquals(5L, eval(
+            "d = new java.util.Date(0);",
+            "importObject(d);",
+            "if (true) { time = 5L; }",
+            "return d.getTime();"));
+    }
+
+    @Test
+    public void assignment_in_a_block_without_this_creates_a_variable() throws Exception {
+        assertEquals(7, eval(
+            "setWaldo(v) { throw new Error(\"setter ran\"); }",
+            "if (true) { waldo = 7; return waldo; }"));
+    }
+
+    @Test
+    public void assignment_in_a_lambda_calls_setter_like_its_scope() throws Exception {
+        assertEquals(3, eval(
+            "seen = 0;",
+            "setZz(v) { seen = v; }",
+            "this;",
+            "java.util.function.Consumer c = x -> { if (true) zz = x; };",
+            "c.accept(3);",
+            "return seen;"));
+    }
 }

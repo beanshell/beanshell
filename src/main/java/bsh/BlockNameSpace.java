@@ -184,6 +184,11 @@ class BlockNameSpace extends NameSpace
         return getNonBlockParent().getThis( declaringInterpreter );
     }
 
+    @Override
+    This existingThis() {
+        return getNonBlockParent().existingThis();
+    }
+
     /**
         super is our parent's super
     */
