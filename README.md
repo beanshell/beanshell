@@ -9,8 +9,6 @@ The **official** and **active** project home for BeanShell.
 ## NOTICE: BeanShell 3.0 released
 [BeanShell 3.0.0](https://github.com/beanshell/beanshell/releases/tag/3.0.0) is available from GitHub releases and Maven Central. Scripts written for 2.x should read [MIGRATION.md](MIGRATION.md). Support for legacy releases reached end-of-life; only issues and pull requests against main will be accepted.
 
-The next release will be BeanShell 3.0, as the [development roadmap](https://github.com/beanshell/beanshell#development-road-map) outlines. It [was decided](https://github.com/beanshell/beanshell/issues/81) that the next release would be a production-ready major version with all outstanding issues resolved to encourage community involvement and testing.
-
 Most of the outstanding issues were [imported from Sourceforge](https://github.com/beanshell/beanshell/labels/auto-migrated%20sourceforge), where they were reported many years ago and are now orphaned without owners. The majority has already been resolved on main. **An earnest call goes out for assistance in processing these issues to verify whether they are still valid, reproducible, or already resolved.**
 
 New language enhancements remain open for [comments and discussion](https://github.com/beanshell/beanshell/labels/discussion).
@@ -34,7 +32,7 @@ Starting with version 2.0b5, BeanShell is licensed under the
 ## Download
 
 ### Source code
-The development branch is main, and it is currently recommended that you use that version. To build, pull the project, and run the maven command.
+The development branch is main. To build, pull the project, and run the maven command.
 
 ```shell
 $ mvn install
@@ -180,7 +178,7 @@ One further known, bounded limitation: declaring a scripted class that's never i
 
 ## Development road map
 
-The current development effort focuses on releasing BeanShell 3.0. The following road map serves as a guide to gauge progress to the next release.
+This was the road map for BeanShell 3.0. The unchecked items carry over to later releases.
 
  - [x] Merge fork BeanShell2
  - [x] Support for Java 9/10 with illegal access denied
