@@ -1000,11 +1000,13 @@ public final class Reflect {
     }
 
     @SuppressWarnings("rawtypes")
-    public static Object getObjectProperty(Object obj, String propName) {
+    public static Object getObjectProperty(Object obj, String propName)
+            throws UtilEvalError {
         return getObjectProperty(obj, propName, null);
     }
     @SuppressWarnings("rawtypes")
-    static Object getObjectProperty(Object obj, String propName, CallArguments.Result result) {
+    static Object getObjectProperty(Object obj, String propName,
+            CallArguments.Result result) throws UtilEvalError {
         if (Types.isPropertyTypeEntry(obj)) switch (propName) {
             case "key":
                 return nullToPrimitive(((Entry) obj).getKey());
@@ -1014,11 +1016,13 @@ public final class Reflect {
         return getObjectProperty(obj, (Object) propName, result);
     }
     @SuppressWarnings("rawtypes")
-    public static Object getObjectProperty(Object obj, Object propName) {
+    public static Object getObjectProperty(Object obj, Object propName)
+            throws UtilEvalError {
         return getObjectProperty(obj, propName, null);
     }
     @SuppressWarnings("rawtypes")
-    static Object getObjectProperty(Object obj, Object propName, CallArguments.Result result) {
+    static Object getObjectProperty(Object obj, Object propName,
+            CallArguments.Result result) throws UtilEvalError {
         if ( Types.isPropertyTypeMap(obj) ) {
             Map map = (Map) obj;
             if (map.containsKey(propName))
@@ -1045,7 +1049,7 @@ public final class Reflect {
             cls = (Class) obj;
         Invocable getter = BshClassManager.memberCache.get(cls)
                 .findGetter(propName.toString());
-        if ( null == getter ) {
+        if ( null == getter || !isReceiver(obj, getter) ) {
             Interpreter.debug("property getter not found");
             return Primitive.VOID;
         }
@@ -1053,9 +1057,17 @@ public final class Reflect {
         try {
             return getter.invoke(obj);
         } catch(InvocationTargetException e) {
-            Interpreter.debug("Property accessor threw exception");
-            return Primitive.VOID;
+            // the getter ran and failed, as a call to it would
+            throw new UtilTargetError(
+                "Property accessor threw exception", e.getCause());
         }
+    }
+
+    /** A class name finds its instance accessors too, which can't run on the
+        class object unless they are Class's own, such as getName(). */
+    private static boolean isReceiver(Object obj, Invocable accessor) {
+        return !(obj instanceof Class) || accessor.isStatic()
+            || accessor.getDeclaringClass().isInstance(obj);
     }
 
     /** A null from a map, entry or list is the script's null. */
@@ -1073,7 +1085,7 @@ public final class Reflect {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static Object setObjectProperty(
-        Object obj, String propName, Object value) {
+        Object obj, String propName, Object value) throws UtilEvalError {
         if (Types.isPropertyTypeEntry(obj)) switch(propName) {
             case "val": case "value":
                 return ((Entry) obj).setValue(Primitive.unwrap(value));
@@ -1083,7 +1095,7 @@ public final class Reflect {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static Object setObjectProperty(
-        Object obj, Object propName, Object value) {
+        Object obj, Object propName, Object value) throws UtilEvalError {
         if ( Types.isPropertyTypeMap(obj) )
             return ((Map) obj).put(propName, Primitive.unwrap(value));
 
@@ -1105,14 +1117,15 @@ public final class Reflect {
 
         Invocable setter = BshClassManager.memberCache.get(cls)
                 .findSetter(propName.toString());
-        if ( null == setter )
+        if ( null == setter || !isReceiver(obj, setter) )
             throw new ReflectError("No such property setter: " + propName
                     + " for type: " + StringUtil.typeString(cls));
         try {
             return setter.invoke(obj, new Object[] { Primitive.unwrap(value) });
         } catch(InvocationTargetException e) {
-            throw new ReflectError("Property accessor threw exception: "
-                + e.getCause(),  e.getCause());
+            // the setter ran and failed, as a call to it would
+            throw new UtilTargetError(
+                "Property accessor threw exception", e.getCause());
         }
     }
 

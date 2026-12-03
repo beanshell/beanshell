@@ -945,6 +945,11 @@ public class BshLambda implements Serializable {
         }
 
         @Override
+        This existingThis() {
+            return getParent().existingThis();
+        }
+
+        @Override
         public This getSuper(Interpreter declaringInterpreter) {
             return getParent().getSuper(declaringInterpreter);
         }
