@@ -1426,9 +1426,10 @@ public class ClassGeneratorTest {
         assertNotNull(bsh.eval("class Cv9 { int f(Undefined x) { return 1; } } return Cv9.class;"));
         try {
             bsh.eval("return new Cv9().f(null);");
-            org.junit.Assert.fail("expected a NoClassDefFoundError");
-        } catch (NoClassDefFoundError e) {
-            assertThat(e.getMessage(), containsString("Undefined"));
+            org.junit.Assert.fail("expected a TargetError");
+        } catch (TargetError e) {
+            assertThat(e.getTarget(), instanceOf(NoClassDefFoundError.class));
+            assertThat(e.getTarget().getMessage(), containsString("Undefined"));
         }
     }
 }

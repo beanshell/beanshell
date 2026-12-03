@@ -89,8 +89,8 @@ class BSHTryStatement extends SimpleNode
             Interpreter.debug("Evaluate try block");
             try {
                 ret = tryBlock.eval(callstack, interpreter);
-            } catch ( OutOfMemoryError ome ) {
-                throw new TargetError(ome.toString(), ome, tryBlock, callstack, false);
+            } catch ( OutOfMemoryError | NoClassDefFoundError e ) {
+                throw new TargetError(e.toString(), e, tryBlock, callstack, false);
             }
         }
         catch( TargetError e ) {

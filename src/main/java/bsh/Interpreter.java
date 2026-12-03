@@ -552,7 +552,12 @@ public class Interpreter
                         println("// " + node.getText());
 
 
-                    Object ret = node.eval(callstack, this);
+                    Object ret;
+                    try {
+                        ret = node.eval(callstack, this);
+                    } catch ( NoClassDefFoundError e ) {
+                        throw new TargetError(e.toString(), e, node, callstack, false);
+                    }
 
                     // sanity check during development
                     if ( callstack.depth() > 1 )
@@ -768,7 +773,11 @@ public class Interpreter
                     if ( TRACE )
                         println( "// " +node.getText() );
 
-                    retVal = node.eval(callstack, localInterpreter);
+                    try {
+                        retVal = node.eval(callstack, localInterpreter);
+                    } catch ( NoClassDefFoundError e ) {
+                        throw new TargetError(e.toString(), e, node, callstack, false);
+                    }
 
                     // sanity check during development
                     if ( callstack.depth() > 1 )

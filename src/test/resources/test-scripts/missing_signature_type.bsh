@@ -1,0 +1,82 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// A method or constructor signature that names a missing type fails where
+// the class is first used, with an error a script can catch (#926).
+
+class C1 { NoSuchType m() { return 1; } }
+class C2 { void m(NoSuchType x) { } }
+class C3 { static NoSuchType m() { return null; } }
+interface I4 { NoSuchType m(); }
+interface I5 { NoSuchType m(); }
+class C6 { C6(NoSuchType x) { } C6() { } }
+
+caught = 0;
+fin = 0;
+
+try { new C1(); }
+catch (NoClassDefFoundError e) { assertTrue(e.getMessage().contains("NoSuchType")); caught++; }
+finally { fin++; }
+
+try { new C2(); }
+catch (NoClassDefFoundError e) { assertTrue(e.getMessage().contains("NoSuchType")); caught++; }
+finally { fin++; }
+
+try { C3.m(); }
+catch (NoClassDefFoundError e) { assertTrue(e.getMessage().contains("NoSuchType")); caught++; }
+finally { fin++; }
+
+try { class K4 implements I4 { NoSuchType m() { return null; } } }
+catch (NoClassDefFoundError e) { assertTrue(e.getMessage().contains("NoSuchType")); caught++; }
+finally { fin++; }
+
+try { I5.m; }
+catch (NoClassDefFoundError e) { assertTrue(e.getMessage().contains("NoSuchType")); caught++; }
+finally { fin++; }
+
+try { new C6(); }
+catch (NoClassDefFoundError e) { assertTrue(e.getMessage().contains("NoSuchType")); caught++; }
+finally { fin++; }
+
+assertEquals(6, caught);
+assertEquals(6, fin);
+
+// it's an Error, not an Exception
+outer = false;
+try {
+    try { new C1(); } catch (Exception e) { fail(); }
+} catch (Error e) { outer = true; }
+assertTrue(outer);
+
+// raised inside a scripted method called from the try
+make1() { return new C1(); }
+inMethod = false;
+try { make1(); } catch (NoClassDefFoundError e) { inMethod = true; }
+assertTrue(inMethod);
+
+// through the eval() command it arrives wrapped, like any exception thrown in eval()
+ok = false;
+try { eval("new C1();"); fail(); }
+catch (bsh.TargetError e) { ok = e.getTarget() instanceof NoClassDefFoundError; }
+assertTrue(ok);
+
+// a forward reference works once the missing class is declared
+class Ay { Bee make() { return new Bee(); } }
+fwd = false;
+try { new Ay(); } catch (NoClassDefFoundError e) { fwd = true; }
+assertTrue(fwd);
+class Bee { String toString() { return "Bee!"; } }
+assertEquals("Bee!", new Ay().make().toString());
+
+// a field of a missing type was already a catchable error
+class C7 { NoSuchType f; }
+try { new C7(); fail(); }
+catch (Throwable t) {
+    assertFalse(t instanceof NoClassDefFoundError);
+    assertTrue(t instanceof bsh.InterpreterError);
+    assertTrue(t.getMessage().contains("NoSuchType"));
+}
+
+complete();
