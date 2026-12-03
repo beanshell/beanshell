@@ -3,6 +3,8 @@
 
 ## 3.0.0 (in progress)
 
+A class whose method or constructor signature names a type that can't be found, such as `class C { NoSuchType m() { ... } }`, or a Java class whose signature names a class missing from the classpath, now fails where it's first used with a `NoClassDefFoundError` that a script can catch, and `eval()` callers get an `EvalError`. Before, the error ended the interpreter, skipping `catch` and `finally` blocks. Once the missing class is declared, the next use works (#926).
+
 A property getter or setter that throws now hands the script its own exception, as calling it as a method does, so `try { b.name; } catch (IllegalStateException e)` catches it. This covers Java getters and setters (`b.name`, `b{"name"}`, `Boom.name`, `b.name = 1`), scripted getters and setters (`getName()` then `name`), and a bean initializer such as `Thread t = {priority=100}`. Before, a getter that threw gave `void`, so a comparison was silently `false`; a setter that threw was reported as `No such property`; and a scripted accessor's error couldn't be caught. Java code that calls `Reflect.getObjectProperty` or `Reflect.setObjectProperty` must now handle a `UtilEvalError` (#921).
 
 `obj{"name"}` for a property that doesn't exist is now a `No such property: name` error that a script can catch. Before, it gave `null`, and in earlier 3.0 releases it ended the script with `java.lang.Error: HERE!`, `unknown error` or `internal Error`. A missing map key gives `void`, the same as `m.name`; a key whose value is `null` gives `null` (#922).
