@@ -163,4 +163,15 @@ N n = new N();
 assertNull(n{"n"});
 assertEquals(0, p{"x"}, 0);
 
+// an instance getter or setter isn't a property of the class
+assert(isEvalError("No static field or inner class: name", "Thread.name;"));
+assert(isEvalError("No such property: priority", "Thread.priority = 5;"));
+c = Class.class;
+assertEquals("java.lang.Class", c.name);
+assertEquals("java.lang.Class", c{"name"});
+class StaticProps { static int stored; static int getSt() { return 3; } static void setSv(int v) { stored = v + 1; } }
+assertEquals(3, StaticProps.st);
+StaticProps.sv = 4;
+assertEquals(5, StaticProps.stored);
+
 complete();

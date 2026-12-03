@@ -1049,7 +1049,7 @@ public final class Reflect {
             cls = (Class) obj;
         Invocable getter = BshClassManager.memberCache.get(cls)
                 .findGetter(propName.toString());
-        if ( null == getter ) {
+        if ( null == getter || !isReceiver(obj, getter) ) {
             Interpreter.debug("property getter not found");
             return Primitive.VOID;
         }
@@ -1061,6 +1061,13 @@ public final class Reflect {
             throw new UtilTargetError(
                 "Property accessor threw exception", e.getCause());
         }
+    }
+
+    /** A class name finds its instance accessors too, which can't run on the
+        class object unless they are Class's own, such as getName(). */
+    private static boolean isReceiver(Object obj, Invocable accessor) {
+        return !(obj instanceof Class) || accessor.isStatic()
+            || accessor.getDeclaringClass().isInstance(obj);
     }
 
     /** A null from a map, entry or list is the script's null. */
@@ -1110,7 +1117,7 @@ public final class Reflect {
 
         Invocable setter = BshClassManager.memberCache.get(cls)
                 .findSetter(propName.toString());
-        if ( null == setter )
+        if ( null == setter || !isReceiver(obj, setter) )
             throw new ReflectError("No such property setter: " + propName
                     + " for type: " + StringUtil.typeString(cls));
         try {
