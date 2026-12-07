@@ -188,7 +188,7 @@ public class UnaryExpressionTest {
     public void null_void_and_invalid_boolean_operations() throws Exception {
         Interpreter interpreter = new Interpreter();
         interpreter.eval("Integer value = null;");
-        assertError(interpreter, "++value;", "illegal use of null");
+        assertError(interpreter, "++value;", "null value with unary operator \"++\"");
         assertSame(Primitive.NULL, interpreter.getNameSpace().getVariable("value"));
         assertError(interpreter, "-undefinedUnaryOperand;", "illegal use of undefined");
         interpreter = new Interpreter();
