@@ -3,6 +3,8 @@
 
 ## 3.0.1 (in progress)
 
+An operator applied to an operand it can't handle now throws an `EvalException` that a script can catch, and `finally` blocks run. This covers binary and unary operators and compound assignment, such as `null + 1`, `undefinedVar + 1`, `"a" - 1`, `true + 1`, `-"a"`, `1 << 1.5` and `s -= 1` on a `String`, and a `switch` label of the wrong type. Before, they ended the script with an `EvalError` that `catch` couldn't see, even `catch (Throwable e)`, as in BeanShell 2.x. The messages are unchanged. Operators that don't apply to a type, such as `true < false`, `1 && 2`, `1.5 & 2.5`, `!1` and `~1.5`, now say `bad operand types for binary operator "<"` or `bad operand type for unary operator "!"`, where they were reported as `internal Error` at the enclosing statement. A unary operator on a `null` number or `Character` wrapper, or `!` on a `null` `Boolean`, such as `Integer x = null; -x` or `x++`, now throws a `NullPointerException`, as in Java and as `x + 1` does; any other `null` gives an `EvalException`. `1 / 0` is still an `ArithmeticException` (#932).
+
 ## 3.0.0
 
 A class whose method or constructor signature names a type that can't be found, such as `class C { NoSuchType m() { ... } }`, or a Java class whose signature names a class missing from the classpath, now fails where it's first used with a `NoClassDefFoundError` that a script can catch, and `eval()` callers get an `EvalError`. Before, the error ended the interpreter, skipping `catch` and `finally` blocks. Once the missing class is declared, the next use works (#926).

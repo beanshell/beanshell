@@ -14,11 +14,11 @@ L = Long.valueOf(1L);
 B = Boolean.TRUE;
 C = Character.valueOf('a');
 
-assert(isEvalError("Unimplemented binary float operator", "Operators.bigDecimalBinaryOperation(BD, BD, 0);"));
-assert(isEvalError("Unimplemented binary double operator", "Operators.doubleBinaryOperation(D, D, 0);"));
-assert(isEvalError("Unimplemented binary integer operator", "Operators.bigIntegerBinaryOperation(BI, BI, 0);"));
-assert(isEvalError("Unimplemented binary long operator", "Operators.longBinaryOperation(L, L, 0);"));
-assert(isEvalError("unimplemented binary operator", "Operators.booleanBinaryOperation(B, B, 0);"));
+assert(isEvalError("bad operand types for binary operator", "Operators.bigDecimalBinaryOperation(BD, BD, 0);"));
+assert(isEvalError("bad operand types for binary operator", "Operators.doubleBinaryOperation(D, D, 0);"));
+assert(isEvalError("bad operand types for binary operator", "Operators.bigIntegerBinaryOperation(BI, BI, 0);"));
+assert(isEvalError("bad operand types for binary operator", "Operators.longBinaryOperation(L, L, 0);"));
+assert(isEvalError("bad operand types for binary operator", "Operators.booleanBinaryOperation(B, B, 0);"));
 assert(isEvalError("Invalid types in binary operator", "Operators.binaryOperationImpl(C, C, 0);"));
 assert(isEvalError("invalid type in castWrapper: class java.lang.String", "Primitive.castWrapper(String.class, 1);"));
 assert(isEvalError("cannot assign number 0 to type String", "Primitive.castNumber(String.class, (Integer) 0);"));
