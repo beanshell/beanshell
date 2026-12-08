@@ -706,6 +706,10 @@ class Name implements java.io.Serializable
                     false/*forcclass*/, true/*autoallocthis*/ );
             }
         }
+        catch( UtilTargetError e ) {
+            // a Java exception, such as a NullPointerException, as it is
+            throw e;
+        }
         catch( UtilEvalError e ) {
             throw new UtilEvalError( "LHS evaluation: " + e.getMessage(), e);
         }

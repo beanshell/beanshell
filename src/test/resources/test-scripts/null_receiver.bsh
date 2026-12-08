@@ -55,4 +55,11 @@ catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on nu
 try { p.x; fail(); }
 catch (NullPointerException e) { }
 
+// a field of a field of null
+o = null;
+try { o.a.b = 5; fail(); }
+catch (NullPointerException e) { assertEquals("Null Pointer while evaluating: o.a.b", e.getMessage()); }
+try { o.a.b += 5; fail(); }
+catch (NullPointerException e) { assertEquals("Null Pointer while evaluating: o.a.b", e.getMessage()); }
+
 complete();
