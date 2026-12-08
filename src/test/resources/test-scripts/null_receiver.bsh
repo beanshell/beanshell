@@ -78,4 +78,16 @@ catch (NullPointerException e) { assertEquals("null value in throw", e.getMessag
 try { throw "not a throwable"; fail(); }
 catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("must be Throwable type")); }
 
+// synchronized: locking null, without running the block
+ran = false;
+try { synchronized (null) { ran = true; } fail(); }
+catch (NullPointerException e) { assertEquals("null value in synchronized", e.getMessage()); }
+assertFalse(ran);
+Object noLock = null;
+try { synchronized (noLock) { ran = true; } fail(); }
+catch (NullPointerException e) { assertEquals("null value in synchronized", e.getMessage()); }
+assertFalse(ran);
+synchronized (new Object()) { ran = true; }
+assertTrue(ran);
+
 complete();
