@@ -44,13 +44,16 @@ public class BSHMultiCatch extends SimpleNode {
         if ( null != types )
             return types;
 
-        types = new Class[countTypes()];
+        // cache the types only once all are resolved, so a failure part way,
+        // such as a StackOverflowError, can't leave a null type that would
+        // match any exception
+        Class<?>[] resolved = new Class[countTypes()];
         if ( isUntyped() )
-            types[0] = UNTYPED;
+            resolved[0] = UNTYPED;
         else for ( int i=0; i< countTypes(); i++ )
-            types[i] = ((BSHType) jjtGetChild(i)).getType( callstack, interpreter );
+            resolved[i] = ((BSHType) jjtGetChild(i)).getType( callstack, interpreter );
 
-        return types;
+        return types = resolved;
     }
 
     public Class<?>[] getTypes() {

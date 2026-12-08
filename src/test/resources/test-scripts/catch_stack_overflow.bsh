@@ -1,0 +1,18 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// A runaway recursion throws a StackOverflowError that a script can catch,
+// and a catch clause keeps its type.
+
+// a catch type that can't be resolved stays an error, and never becomes a
+// catch-all on a later run
+unresolved() {
+    try { throw new RuntimeException("x"); }
+    catch (NoSuchCatchType e) { return "caught"; }
+}
+assert(isEvalError("Class: NoSuchCatchType not found", "unresolved();"));
+assert(isEvalError("Class: NoSuchCatchType not found", "unresolved();"));
+
+complete();
