@@ -366,7 +366,7 @@ class LHS implements ParserConstants, Serializable {
             return val;
         } else if ( type == MAP_ENTRY ) {
             if ( object instanceof Entry )
-                return ((Entry) object).setValue(val);
+                return Reflect.setEntryValue((Entry) object, val);
             // returns a Map.Entry of key and value pair
             return new MapEntry(object, val);
         } else

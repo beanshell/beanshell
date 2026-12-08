@@ -38,4 +38,70 @@ Map.Entry[] onlyNull = new Map.Entry[] {null};
 assertTrue(void == onlyNull["k"]);
 assert(isEvalError("No such property: k", 'onlyNull["k"] = 1;'));
 
+// an unmodifiable map refuses a write with its own exception
+Map um = Collections.unmodifiableMap(new HashMap(Collections.singletonMap("a", 1)));
+try { um.a = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um["b"] = 1; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um{"a"} = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um["a"]++; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um["a"] += 1; fail(); }
+catch (UnsupportedOperationException e) { }
+fin = false;
+try { try { um["a"] = 3; } finally { fin = true; } }
+catch (UnsupportedOperationException e) { }
+assertTrue(fin);
+assertEquals(1, um["a"]);
+
+// an unmodifiable or typed list refuses a write with its own exception
+List ul = Collections.unmodifiableList(new ArrayList(Arrays.asList(new Object[] {1})));
+try { ul[0] = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ul[0] += 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ul[0]++; fail(); }
+catch (UnsupportedOperationException e) { }
+List al = Arrays.asList(new Integer[] {1});
+try { al[0] = "s"; fail(); }
+catch (ArrayStoreException e) { }
+List cl = Collections.checkedList(new ArrayList(), Integer.class);
+cl.add(1);
+try { cl[0] = "s"; fail(); }
+catch (ClassCastException e) { assertTrue(e.getMessage().contains("String")); }
+List el = new ArrayList();
+try { el[0] = 1; fail(); }
+catch (IndexOutOfBoundsException e) { }
+
+// a TreeMap key that isn't Comparable, on write and on read
+Map tm = new TreeMap();
+tm.put("a", 1);
+try { tm[new Object()] = 2; fail(); }
+catch (ClassCastException e) { }
+try { tm[new Object()]; fail(); }
+catch (ClassCastException e) { }
+assertEquals(1, tm["a"]);
+
+// an immutable entry, alone or in an entry array, refuses a new value
+Map.Entry ie = new AbstractMap.SimpleImmutableEntry("k", 1);
+try { ie["k"] = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ie.k = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ie.value = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ie{"k"} = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+Map.Entry[] ies = {new AbstractMap.SimpleImmutableEntry("k", 1)};
+try { ies["k"] = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ies.k = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ies["k"] += 1; fail(); }
+catch (UnsupportedOperationException e) { }
+assertEquals(1, ie.getValue());
+assertEquals(1, ies[0].getValue());
+
 complete();

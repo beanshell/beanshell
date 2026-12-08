@@ -1023,11 +1023,14 @@ public final class Reflect {
     @SuppressWarnings("rawtypes")
     static Object getObjectProperty(Object obj, Object propName,
             CallArguments.Result result) throws UtilEvalError {
-        if ( Types.isPropertyTypeMap(obj) ) {
+        if ( Types.isPropertyTypeMap(obj) ) try {
             Map map = (Map) obj;
             if (map.containsKey(propName))
                 return nullToPrimitive(map.get(propName));
             return Primitive.VOID;
+        } catch ( RuntimeException e ) {
+            // the map refused the key, e.g. a TreeMap key that isn't Comparable
+            throw new UtilTargetError(e);
         }
 
         if ( Types.isPropertyTypeEntry(obj) ) {
@@ -1075,6 +1078,22 @@ public final class Reflect {
         return value == null ? Primitive.NULL : value;
     }
 
+    /** Set an entry's value, with the entry's own exception if it refuses,
+     * e.g. an immutable entry.
+     * @param entry the entry
+     * @param value the value to set
+     * @return the previous value
+     * @throws UtilTargetError the entry's exception */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static Object setEntryValue(Entry entry, Object value)
+            throws UtilTargetError {
+        try {
+            return entry.setValue(Primitive.unwrap(value));
+        } catch ( RuntimeException e ) {
+            throw new UtilTargetError(e);
+        }
+    }
+
     @SuppressWarnings("rawtypes")
     public static Entry getEntryForKey(Object key, Entry[] entries) {
         // a null element has no key
@@ -1089,7 +1108,7 @@ public final class Reflect {
         Object obj, String propName, Object value) throws UtilEvalError {
         if (Types.isPropertyTypeEntry(obj)) switch(propName) {
             case "val": case "value":
-                return ((Entry) obj).setValue(Primitive.unwrap(value));
+                return setEntryValue((Entry) obj, value);
         }
         return setObjectProperty(obj, (Object) propName, value);
     }
@@ -1097,13 +1116,17 @@ public final class Reflect {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static Object setObjectProperty(
         Object obj, Object propName, Object value) throws UtilEvalError {
-        if ( Types.isPropertyTypeMap(obj) )
+        if ( Types.isPropertyTypeMap(obj) ) try {
             return ((Map) obj).put(propName, Primitive.unwrap(value));
+        } catch ( RuntimeException e ) {
+            // the map refused the entry, e.g. an unmodifiable map
+            throw new UtilTargetError(e);
+        }
 
         if ( Types.isPropertyTypeEntry(obj) ) {
             Entry entre = (Entry) obj;
             if ( propName.equals(entre.getKey()) )
-                return entre.setValue(Primitive.unwrap(value));
+                return setEntryValue(entre, value);
             throw new ReflectError("No such property setter: " + propName
                     + " for type: " + StringUtil.typeString(obj));
         }
@@ -1112,7 +1135,7 @@ public final class Reflect {
         if ( Types.isPropertyTypeEntryList(cls) ) {
             Entry entre = getEntryForKey(propName, (Entry[]) obj);
             if ( null != entre )
-                return entre.setValue(Primitive.unwrap(value));
+                return setEntryValue(entre, value);
             throw new ReflectError("No such property setter: " + propName
                     + " for type: " + StringUtil.typeString(obj));
         }
