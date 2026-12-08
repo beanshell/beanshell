@@ -285,6 +285,31 @@ public class InterpreterTest {
     }
 
     @Test
+    public void eval_reports_a_stack_overflow_at_its_statement() throws Exception {
+        Interpreter bsh = new Interpreter();
+        TargetError e = assertThrows(TargetError.class, () ->
+            bsh.eval("f(n) { return f(n + 1); }\nf(1);"));
+        assertTrue(e.getTarget() instanceof StackOverflowError);
+        assertEquals(2, e.getErrorLineNumber());
+        // the interpreter is still usable
+        assertEquals(3, bsh.eval("1 + 2;"));
+    }
+
+    @Test
+    public void run_reports_a_stack_overflow() throws Exception {
+        ByteArrayOutputStream bout = new ByteArrayOutputStream();
+        PrintStream err = new PrintStream(new ByteArrayOutputStream());
+        Interpreter bsh = new Interpreter(
+            new StringReader("f(n) { return f(n + 1); }\nf(1);\n"),
+            new PrintStream(bout), err, false);
+        bsh.setExitOnEOF(false);
+        bsh.run();
+        // the script's errors are reported on its output
+        assertThat(bout.toString(), containsString(
+            "Target Exception: java.lang.StackOverflowError at line 2"));
+    }
+
+    @Test
     public void get_default_output() throws Exception {
         PrintStream berr = new PrintStream(new ByteArrayOutputStream());
         PrintStream bout = new PrintStream(new ByteArrayOutputStream());
