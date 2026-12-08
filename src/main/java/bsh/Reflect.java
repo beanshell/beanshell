@@ -544,16 +544,16 @@ public final class Reflect {
      <p>
     */
     static Object constructObject( Class<?> clas, Object[] args )
-            throws ReflectError, InvocationTargetException {
+            throws ReflectError, InvocationTargetException, UtilEvalError {
         return constructObject(clas, null, args);
     }
     static Object constructObject( Class<?> clas, Object object, Object[] args )
-            throws ReflectError, InvocationTargetException {
+            throws ReflectError, InvocationTargetException, UtilEvalError {
         return constructWithArguments(clas, object, new CallArguments(args));
     }
 
     static Object constructWithArguments(Class<?> clas, Object object, CallArguments arguments)
-            throws ReflectError, InvocationTargetException {
+            throws ReflectError, InvocationTargetException, UtilEvalError {
         Object[] args = arguments.values;
         if ( null == clas )
             return Primitive.NULL;
@@ -1121,7 +1121,10 @@ public final class Reflect {
             throw new ReflectError("No such property setter: " + propName
                     + " for type: " + StringUtil.typeString(cls));
         try {
-            return setter.invoke(obj, new Object[] { Primitive.unwrap(value) });
+            // a value the setter can't take, such as a lambda that doesn't
+            // fit, is an error the script can catch
+            return setter.invokeWithArguments(obj,
+                new CallArguments(new Object[] { Primitive.unwrap(value) }));
         } catch(InvocationTargetException e) {
             // the setter ran and failed, as a call to it would
             throw new UtilTargetError(
