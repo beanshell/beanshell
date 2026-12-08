@@ -69,4 +69,13 @@ catch (NullPointerException e) { assertEquals("Attempt to access property on nul
 try { pn{"x"} = 1; fail(); }
 catch (NullPointerException e) { assertEquals("Attempt to access property on null value", e.getMessage()); }
 
+// throw: throwing null
+try { throw null; fail(); }
+catch (NullPointerException e) { assertEquals("null value in throw", e.getMessage()); }
+RuntimeException noException = null;
+try { throw noException; fail(); }
+catch (NullPointerException e) { assertEquals("null value in throw", e.getMessage()); }
+try { throw "not a throwable"; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("must be Throwable type")); }
+
 complete();
