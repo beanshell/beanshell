@@ -233,6 +233,10 @@ class BSHPrimarySuffix extends SimpleNode
         // an error in the index expression itself passes through as it is
         Object indexVal = callerInfo.jjtGetChild(idx).eval(
                 callstack, interpreter );
+        // a null index throws a NullPointerException, as unboxing does in Java
+        if ( Primitive.NULL == indexVal )
+            throw new TargetError( new NullPointerException(
+                "null value as array index" ), callerInfo, callstack );
         try {
             if ( !(indexVal instanceof Primitive) )
                 indexVal = Types.castObject(

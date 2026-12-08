@@ -90,4 +90,20 @@ assertFalse(ran);
 synchronized (new Object()) { ran = true; }
 assertTrue(ran);
 
+// index: a null index into an array or list
+int[] ia = {1, 2};
+Integer noIndex = null;
+try { ia[noIndex]; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+try { ia[noIndex] = 3; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+List il = new ArrayList();
+il.add(1);
+try { il[noIndex]; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+try { ia[noIndex:]; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+try { ia["0"]; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Array index does not evaluate to an integer")); }
+
 complete();
