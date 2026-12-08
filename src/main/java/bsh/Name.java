@@ -747,6 +747,10 @@ class Name implements java.io.Serializable
 
         if ( evalName != null )
         {
+            // a field of null throws a NullPointerException, as in Java
+            if ( obj == Primitive.NULL )
+                throw new UtilTargetError( new NullPointerException(
+                    "Attempt to access field '" +evalName+"' on null value" ) );
             try {
                 if ( obj instanceof ClassIdentifier )
                 {

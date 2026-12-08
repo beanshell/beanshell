@@ -30,4 +30,29 @@ try { try { a[0]; } finally { fin = true; } }
 catch (NullPointerException e) { }
 assertTrue(fin);
 
+// field: assigning and compound assigning a field of null
+java.awt.Point p = null;
+try { p.x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+try { p.x += 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+try { p.x++; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+up = null;
+try { up.y = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'y' on null value", e.getMessage()); }
+try { (p).x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+try { (p).x += 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+java.awt.Point[] pa = new java.awt.Point[1];
+try { pa[0].x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+java.awt.Point noPoint() { return null; }
+try { noPoint().x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+// reading one already threw
+try { p.x; fail(); }
+catch (NullPointerException e) { }
+
 complete();

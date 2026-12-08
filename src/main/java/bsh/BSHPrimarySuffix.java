@@ -191,6 +191,11 @@ class BSHPrimarySuffix extends SimpleNode
                 if ( !toLHS && Primitive.VOID == obj )
                     return Primitive.VOID;
 
+                // a field of null throws a NullPointerException, as in Java
+                if ( toLHS && Primitive.NULL == obj )
+                    throw new UtilTargetError( new NullPointerException(
+                        "Attempt to access field '" +field+"' on null value" ) );
+
                 if ( toLHS ) try {
                     return Reflect.getLHSObjectField(obj, field);
                 } catch (Throwable t) {
