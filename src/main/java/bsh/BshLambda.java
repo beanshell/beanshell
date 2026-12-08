@@ -693,60 +693,60 @@ public class BshLambda implements Serializable {
     <T> T convertTo(Class<T> functionalInterface) throws UtilEvalError {
         Method sam = singleAbstractMethod(functionalInterface);
         if (sam == null)
-            throw new UtilEvalError(functionalInterface.isInterface()
+            throw new UtilEvalException(functionalInterface.isInterface()
                 ? "Not a functional interface (it must declare exactly one abstract method): "
                     + functionalInterface.getName()
                 : "A lambda can only be assigned to a functional interface, not "
                     + functionalInterface.getName());
         if (sam.getParameterCount() != paramNames.length)
-            throw new UtilEvalError("Cannot convert a " + paramNames.length
+            throw new UtilEvalException("Cannot convert a " + paramNames.length
                 + "-parameter lambda to " + functionalInterface.getName()
                 + ", whose single abstract method declares " + sam.getParameterCount()
                 + " parameter(s)");
         if (!Modifier.isPublic(functionalInterface.getModifiers()))
-            throw new UtilEvalError("A lambda cannot implement "
+            throw new UtilEvalException("A lambda cannot implement "
                 + functionalInterface.getName() + ": the interface is not public");
         if (isSealed(functionalInterface))
-            throw new UtilEvalError("A lambda cannot implement "
+            throw new UtilEvalException("A lambda cannot implement "
                 + functionalInterface.getName() + ": sealed interfaces are not "
                 + "functional-interface targets (JLS 9.8)");
         Class<?> hidden = inaccessibleSignatureType(functionalInterface);
         if (hidden != null)
-            throw new UtilEvalError("A lambda cannot implement "
+            throw new UtilEvalException("A lambda cannot implement "
                 + functionalInterface.getName() + ": its return type or a parameter type "
                 + hidden.getName() + " is not accessible to the generated wrapper "
                 + "(not public, or public in a module that does not export it)");
         if (Serializable.class.isAssignableFrom(functionalInterface) && hasWriteReplaceSam(functionalInterface))
-            throw new UtilEvalError("A lambda cannot implement "
+            throw new UtilEvalException("A lambda cannot implement "
                 + functionalInterface.getName() + ": its single abstract method "
                 + "collides with Java serialization's writeReplace() hook, which "
                 + "would run the lambda body during writeObject");
         if (hasDefaultMethod(functionalInterface))
-            throw new UtilEvalError("A lambda cannot implement "
+            throw new UtilEvalException("A lambda cannot implement "
                 + functionalInterface.getName() + ": a scripted interface's default "
                 + "method cannot yet call the interface's own abstract method on a "
                 + "lambda-implemented instance, so conversion to any scripted "
                 + "interface declaring a default method is rejected (see CHANGES.md)");
         if (shape == INVALID)
-            throw new UtilEvalError("A lambda cannot implement "
+            throw new UtilEvalException("A lambda cannot implement "
                 + functionalInterface.getName() + ": its block body has a valued return "
                 + "beside a bare return or a path that falls off the end, so it fits no "
                 + "functional interface (JLS 15.27.2)");
         if (isGenericMethod(sam))
-            throw new UtilEvalError("A lambda cannot implement "
+            throw new UtilEvalException("A lambda cannot implement "
                 + functionalInterface.getName() + ": its single abstract method "
                 + sam.getName() + " is generic, and a lambda cannot declare type parameters (JLS 15.27.3)");
         // The same veto an implements clause gets (BSHClassDeclaration).
         Interpreter.mainSecurityGuard.canImplements(functionalInterface);
         if (!descriptor().fits(functionalInterface))
-            throw new UtilEvalError(descriptor().parametersFit(functionalInterface)
+            throw new UtilEvalException(descriptor().parametersFit(functionalInterface)
                 ? "A lambda cannot implement " + functionalInterface.getName() + ": its body does "
                     + "not fit the method's void/value shape or its statically known result type"
                 : "A lambda cannot implement " + functionalInterface.getName() + ": its parameter "
                     + "types don't match the method's");
         Class<?> returned = functionReturnType(functionalInterface);
         if (descriptor().result != null && returned != void.class && hasUnresolvedReturnTypeVariable(functionalInterface))
-            throw new UtilEvalError("A lambda cannot implement " + functionalInterface.getName()
+            throw new UtilEvalException("A lambda cannot implement " + functionalInterface.getName()
                 + ": its result type is only reachable through more than one level of generic "
                 + "substitution, which bsh cannot resolve -- a lambda with a statically known "
                 + "result is rejected here even where the result would in fact be correct (see CHANGES.md)");

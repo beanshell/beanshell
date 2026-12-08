@@ -1,0 +1,36 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+import java.util.function.*;
+
+// A lambda that doesn't fit its target gives an error that a script can
+// catch, with the reason it doesn't fit.
+
+// declaration, assignment and cast
+try { java.util.List l = x -> x; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Not a functional interface")); }
+try { Function f = (a, b) -> a; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Cannot convert a 2-parameter lambda to java.util.function.Function")); }
+try { Object o = (Runnable) (a -> a); fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Cannot convert a 1-parameter lambda to java.lang.Runnable")); }
+try { IntSupplier g = () -> "x"; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("its body does not fit")); }
+try { Runnable r = () -> { if (true) return 1; }; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("its block body has a valued return")); }
+Runnable ra;
+try { ra = x -> x; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Variable assignment: ra: Cannot convert a 1-parameter lambda")); }
+fin = false;
+try { try { Runnable rf = x -> x; } finally { fin = true; } }
+catch (bsh.EvalException e) { }
+assertTrue(fin);
+
+// a lambda that fits still converts
+Supplier s = () -> 1;
+assertEquals(1, s.get());
+ra = () -> { };
+ra.run();
+
+complete();

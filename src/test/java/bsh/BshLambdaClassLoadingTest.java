@@ -1040,7 +1040,7 @@ public class BshLambdaClassLoadingTest {
             String[] lines = output.trim().split("\\r?\\n");
             assertEquals(output, 2, lines.length);
             // Direct return type: rejected cleanly at conversion, not accepted-then-IllegalAccessError.
-            assertTrue(output, lines[0].startsWith("THROWN:bsh.EvalError"));
+            assertTrue(output, lines[0].startsWith("THROWN:bsh.EvalException"));
             // Checked exception: the inaccessible type is dropped from the throws
             // clause (same treatment as an existing non-public exception type),
             // so conversion itself still succeeds.
