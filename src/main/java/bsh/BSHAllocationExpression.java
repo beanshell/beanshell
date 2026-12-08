@@ -143,6 +143,9 @@ class BSHAllocationExpression extends SimpleNode
         } catch (InvocationTargetException e) {
             throw new TargetError("Object constructor", e.getCause(),
                     this, callstack, true);
+        } catch (UtilEvalError e) {
+            // an argument that can't be passed, such as a lambda that doesn't fit
+            throw e.toEvalError(this, callstack);
         }
     }
 
@@ -164,6 +167,9 @@ class BSHAllocationExpression extends SimpleNode
                     + e.getCause());
             throw new TargetError("Object constructor", e.getCause(),
                     this, callstack, true);
+        } catch (UtilEvalError e) {
+            // an argument that can't be passed, such as a lambda that doesn't fit
+            throw e.toEvalError(this, callstack);
         } finally {
             if (isGeneratedClass)
                 // clean up, prevent memory leak

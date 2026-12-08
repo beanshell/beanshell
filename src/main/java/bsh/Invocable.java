@@ -248,7 +248,11 @@ public abstract class Invocable implements Member {
      * @throws InvocationTargetException wrapped target exceptions */
     public Object invoke(Object base, Object... pars)
             throws InvocationTargetException {
-        return invokeWithArguments(base, new CallArguments(pars));
+        try {
+            return invokeWithArguments(base, new CallArguments(pars));
+        } catch (UtilEvalError e) {
+            throw new InvocationTargetException(e);
+        }
     }
 
     /** The fixed-arity form accepts an array or a null assignable to that array. */
@@ -265,12 +269,16 @@ public abstract class Invocable implements Member {
         return last == Object[].class && value instanceof Object[];
     }
 
-    /** Invoke using call-local types, leaving the cached method handle unchanged. */
+    /** Invoke using call-local types, leaving the cached method handle unchanged.
+     * @throws UtilEvalException an argument the script can't pass, such as
+     *         a lambda that doesn't fit its parameter */
     Object invokeWithArguments(Object base, CallArguments arguments)
-            throws InvocationTargetException {
+            throws InvocationTargetException, UtilEvalError {
         boolean fixedArity = isFixedArity(arguments);
         try {
             return Primitive.wrap(invokeTarget(base, arguments.values, fixedArity), getReturnType());
+        } catch (UtilEvalException e) {
+            throw e;
         } catch (Throwable ite) {
             throw new InvocationTargetException(ite);
         }

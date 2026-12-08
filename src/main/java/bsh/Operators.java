@@ -44,7 +44,7 @@ class Operators implements ParserConstants {
             return (lhs != rhs) ? Primitive.TRUE : Primitive.FALSE;
 
         if ( lhs == Primitive.VOID || rhs == Primitive.VOID )
-            throw new UtilEvalError(
+            throw new UtilEvalException(
                 "illegal use of undefined variable, class, or"
                     + " 'void' literal");
 
@@ -111,23 +111,23 @@ class Operators implements ParserConstants {
                         : new String(new char[repeatCount(lhs)])
                             .replace("\0", String.valueOf(rhs));
             } catch (NegativeArraySizeException e) {
-                throw new UtilEvalError("Negative repeat operand: "+e.getMessage(), e);
+                throw new UtilEvalException("Negative repeat operand: "+e.getMessage(), e);
             }
         }
 
         if ( lhs instanceof String || rhs instanceof String )
-            throw new UtilEvalError(
+            throw new UtilEvalException(
                 "Use of non + operator with String" );
         if ( lhs.getClass().isArray() || rhs.getClass().isArray()
                || lhs instanceof List || rhs instanceof List)
-            throw new UtilEvalError(
+            throw new UtilEvalException(
                 "Use of invalid operator " + SimpleNode.tokenImage(kind)
                     + " with array or List type" );
         if ( lhs == Primitive.NULL || rhs == Primitive.NULL )
-            throw new UtilEvalError(
+            throw new UtilEvalException(
                 "illegal use of null value or 'null' literal");
 
-        throw new UtilEvalError("Operator: " + SimpleNode.tokenImage(kind)
+        throw new UtilEvalException("Operator: " + SimpleNode.tokenImage(kind)
                     + " inappropriate for objects");
     }
 
@@ -141,7 +141,7 @@ class Operators implements ParserConstants {
                 || value instanceof Byte || value instanceof Character
                 || value instanceof BigInteger )
             return (int) Primitive.castWrapper(Integer.TYPE, value);
-        throw new UtilEvalError("Repeat count must be an integral number, found: "
+        throw new UtilEvalException("Repeat count must be an integral number, found: "
             + StringUtil.typeValueString(count));
     }
 
@@ -166,7 +166,7 @@ class Operators implements ParserConstants {
         }
 
         if ( lhs.getClass() != rhs.getClass() )
-            throw new UtilEvalError("Type mismatch in operator.  "
+            throw new UtilEvalException("Type mismatch in operator.  "
                     + lhs.getClass() + " cannot be used with " + rhs.getClass());
 
         Object result;
@@ -211,10 +211,11 @@ class Operators implements ParserConstants {
             return doubleBinaryOperation( (Double) lhs, (Double) rhs, kind );
         if (lhs instanceof Number)
             return longBinaryOperation( (Long) lhs, (Long) rhs, kind );
-        throw new UtilEvalError("Invalid types in binary operator" );
+        throw new UtilEvalException("Invalid types in binary operator" );
     }
 
     static Boolean booleanBinaryOperation(Boolean B1, Boolean B2, int kind)
+        throws UtilEvalError
     {
         boolean lhs = B1.booleanValue();
         boolean rhs = B2.booleanValue();
@@ -252,7 +253,8 @@ class Operators implements ParserConstants {
                 return lhs ^ rhs;
 
         }
-        throw new InterpreterError("unimplemented binary operator");
+        throw new UtilEvalException("bad operand types for binary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     static <T> Boolean comparableBinaryBooleanOperations(Comparable<T> lhs, T rhs, int kind) {
@@ -286,6 +288,7 @@ class Operators implements ParserConstants {
 
     // returns Object covering both Long and Boolean return types
     static Object longBinaryOperation(long lhs, long rhs, int kind)
+        throws UtilEvalError
     {
         switch(kind)
         {
@@ -349,12 +352,13 @@ class Operators implements ParserConstants {
         if ( OVERFLOW_OPS.contains(kind) )
             return bigIntegerBinaryOperation(BigInteger.valueOf(lhs), BigInteger.valueOf(rhs), kind);
 
-        throw new InterpreterError(
-                "Unimplemented binary long operator");
+        throw new UtilEvalException("bad operand types for binary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     // returns Object covering both Integer and Boolean return types
     static Object bigIntegerBinaryOperation(BigInteger lhs, BigInteger rhs, int kind)
+        throws UtilEvalError
     {
 
         switch(kind)
@@ -412,8 +416,8 @@ class Operators implements ParserConstants {
                 return lhs.xor(rhs);
 
         }
-        throw new InterpreterError(
-                "Unimplemented binary integer operator");
+        throw new UtilEvalException("bad operand types for binary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     // Java arithmetic returns Float; the power extension uses Double/BigDecimal.
@@ -450,11 +454,11 @@ class Operators implements ParserConstants {
             case RSIGNEDSHIFTX:
             case RUNSIGNEDSHIFT:
             case RUNSIGNEDSHIFTX:
-                throw new UtilEvalError("Can't shift float values");
+                throw new UtilEvalException("Can't shift float values");
 
         }
-        throw new InterpreterError(
-                "Unimplemented binary float operator");
+        throw new UtilEvalException("bad operand types for binary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     // returns Object covering both Double and Boolean return types
@@ -500,14 +504,14 @@ class Operators implements ParserConstants {
             case RSIGNEDSHIFTX:
             case RUNSIGNEDSHIFT:
             case RUNSIGNEDSHIFTX:
-                throw new UtilEvalError("Can't shift floatingpoint values");
+                throw new UtilEvalException("Can't shift floatingpoint values");
 
         }
         if ( OVERFLOW_OPS.contains(kind) )
             return bigDecimalBinaryOperation(BigDecimal.valueOf(lhs), BigDecimal.valueOf(rhs), kind);
 
-        throw new InterpreterError(
-                "Unimplemented binary double operator");
+        throw new UtilEvalException("bad operand types for binary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     // returns Object covering both Long and Boolean return types
@@ -544,11 +548,11 @@ class Operators implements ParserConstants {
             case RSIGNEDSHIFTX:
             case RUNSIGNEDSHIFT:
             case RUNSIGNEDSHIFTX:
-                throw new UtilEvalError("Can't shift floatingpoint values");
+                throw new UtilEvalException("Can't shift floatingpoint values");
 
         }
-        throw new InterpreterError(
-                "Unimplemented binary float operator");
+        throw new UtilEvalException("bad operand types for binary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     /**
@@ -612,10 +616,10 @@ class Operators implements ParserConstants {
         throws UtilEvalError
     {
         if (val == Primitive.NULL)
-            throw new UtilEvalError(
+            throw new UtilEvalException(
                 "illegal use of null object or 'null' literal");
         if (val == Primitive.VOID)
-            throw new UtilEvalError(
+            throw new UtilEvalException(
                 "illegal use of undefined object or 'void' literal");
 
         Class<?> operandType = val.getType();
@@ -666,10 +670,11 @@ class Operators implements ParserConstants {
             case BANG:
                 return !operand;
         }
-        throw new UtilEvalError("Operator inappropriate for boolean");
+        throw new UtilEvalException("Operator inappropriate for boolean");
     }
 
     static int intUnaryOperation(Integer I, int kind)
+        throws UtilEvalError
     {
         int operand = I.intValue();
 
@@ -686,10 +691,12 @@ class Operators implements ParserConstants {
             case DECR:
                 return operand - 1;
         }
-        throw new InterpreterError("bad integer unaryOperation");
+        throw new UtilEvalException("bad operand type for unary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     static BigInteger bigIntegerUnaryOperation(BigInteger operand, int kind)
+        throws UtilEvalError
     {
         switch(kind)
         {
@@ -704,10 +711,12 @@ class Operators implements ParserConstants {
             case DECR:
                 return operand.subtract(BigInteger.ONE);
         }
-        throw new InterpreterError("bad big integer unaryOperation");
+        throw new UtilEvalException("bad operand type for unary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     static BigDecimal bigDecimalUnaryOperation(BigDecimal operand, int kind)
+        throws UtilEvalError
     {
         switch(kind)
         {
@@ -722,10 +731,12 @@ class Operators implements ParserConstants {
             case DECR:
                 return operand.subtract(BigDecimal.ONE);
         }
-        throw new InterpreterError("bad big decimal unaryOperation");
+        throw new UtilEvalException("bad operand type for unary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     static long longUnaryOperation(Long L, int kind)
+        throws UtilEvalError
     {
         long operand = L.longValue();
 
@@ -742,10 +753,12 @@ class Operators implements ParserConstants {
             case DECR:
                 return operand - 1;
         }
-        throw new InterpreterError("bad long unaryOperation");
+        throw new UtilEvalException("bad operand type for unary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     static float floatUnaryOperation(Float F, int kind)
+        throws UtilEvalError
     {
         float operand = F.floatValue();
 
@@ -760,10 +773,12 @@ class Operators implements ParserConstants {
             case DECR:
                 return operand - 1;
         }
-        throw new InterpreterError("bad float unaryOperation");
+        throw new UtilEvalException("bad operand type for unary operator "
+            + SimpleNode.tokenImage(kind));
     }
 
     static double doubleUnaryOperation(Double D, int kind)
+        throws UtilEvalError
     {
         double operand = D.doubleValue();
 
@@ -778,6 +793,7 @@ class Operators implements ParserConstants {
             case DECR:
                 return operand - 1;
         }
-        throw new InterpreterError("bad double unaryOperation");
+        throw new UtilEvalException("bad operand type for unary operator "
+            + SimpleNode.tokenImage(kind));
     }
 }

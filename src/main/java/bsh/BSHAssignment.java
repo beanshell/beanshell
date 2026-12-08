@@ -275,7 +275,7 @@ class BSHAssignment extends SimpleNode implements ParserConstants {
             return Operators.arbitraryObjectsBinaryOperation(lhs, rhs, kind);
 
         if ( rhs == Primitive.NULL )
-            throw new UtilEvalError(
+            throw new UtilEvalException(
                 "Illegal use of null object or 'null' literal" );
 
         if ( (lhs instanceof Boolean || lhs instanceof Character
@@ -285,7 +285,7 @@ class BSHAssignment extends SimpleNode implements ParserConstants {
             return Operators.binaryOperation(lhs, rhs, kind);
         }
 
-        throw new UtilEvalError("Non primitive value in operator: " +
+        throw new UtilEvalException("Non primitive value in operator: " +
             lhs.getClass() + " " + tokenImage(kind) + " " + rhs.getClass());
     }
 
