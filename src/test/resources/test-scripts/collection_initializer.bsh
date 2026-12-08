@@ -183,4 +183,30 @@ assertEquals(LinkedList.class, q.getClass());
 Map.Entry me = {"k", 1};
 assertEquals(1, me.getValue());
 
+// an empty {} with a declared array dimension is an empty array, as in Java
+assertEquals(TreeSet[].class, new TreeSet[]{}.getClass());
+assertEquals(Vector[].class, new Vector[]{}.getClass());
+assertEquals(List[].class, new List[]{}.getClass());
+assertEquals(Map[].class, new Map[]{}.getClass());
+TreeSet[] emptyTs = {};
+assertEquals(0, emptyTs.length);
+Vector[] ev = {};
+assertEquals(0, ev.length);
+List[] el = {};
+assertEquals(0, el.length);
+assertEquals(TreeSet[][].class, new TreeSet[][]{{}}.getClass());
+assertEquals(List[][].class, new List[][]{{}}.getClass());
+assertEquals(0, Arrays.asList(new Vector[]{}).size());
+assertEquals(Vector[].class, new ArrayList().toArray(new Vector[]{}).getClass());
+class EmptyField { TreeSet[] f = {}; }
+assertEquals(TreeSet[].class, new EmptyField().f.getClass());
+TreeSet[] emptyTreeSets() { return new TreeSet[]{}; }
+assertEquals(0, emptyTreeSets().length);
+
+// without a dimension an empty {} is an empty collection
+TreeSet et = {};
+assertEquals(TreeSet.class, et.getClass());
+List eal = {};
+assertEquals(ArrayList.class, eal.getClass());
+
 complete();
