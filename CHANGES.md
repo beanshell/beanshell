@@ -3,6 +3,8 @@
 
 ## 3.0.1 (in progress)
 
+Writing into a map, list or `Map.Entry` that refuses the write now gives the collection's own exception, which a script can catch, as calling `put`, `set` or `setValue` does. This covers an unmodifiable map or list (`m["a"] = 1`, `m.a = 2`, `l[0] = 2`, `m["a"]++`), an immutable entry (`e.value = 2`, `e["k"] = 2`), a `TreeMap` key that isn't `Comparable` (`m[new Object()] = 2`, also when reading), and a list that rejects the element's type. Before, they ended the script with `unknown error` or `Assignment: null`. On a `Map.Entry[]`, assigning to a key that no entry has (`es["zz"] = 2`, `es.zz = 2`) now gives `No such property: zz`, as for a single entry, instead of `unknown error` or `internal Error: LHS type`; `es["k"] += 1` and `e["k"] += 1` on an existing key work; and a `null` element is skipped instead of ending the script.
+
 ## 3.0.0
 
 A class whose method or constructor signature names a type that can't be found, such as `class C { NoSuchType m() { ... } }`, or a Java class whose signature names a class missing from the classpath, now fails where it's first used with a `NoClassDefFoundError` that a script can catch, and `eval()` callers get an `EvalError`. Before, the error ended the interpreter, skipping `catch` and `finally` blocks. Once the missing class is declared, the next use works (#926).
