@@ -1,0 +1,33 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// Using null as an array, list, map or object throws a NullPointerException
+// that a script can catch, as in Java.
+
+// index: reading, assigning and compound assigning an element of null
+int[] a = null;
+try { a[0]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+try { a[0] = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+try { a[0] += 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+List l = null;
+try { l[0]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+Map m = null;
+try { m["a"]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+try { m["a"] = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+un = null;
+try { un[0]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+fin = false;
+try { try { a[0]; } finally { fin = true; } }
+catch (NullPointerException e) { }
+assertTrue(fin);
+
+complete();

@@ -256,6 +256,11 @@ class BSHPrimarySuffix extends SimpleNode
         Object obj, boolean toLHS,
         CallStack callstack, Interpreter interpreter )
                 throws EvalError {
+        // indexing null throws a NullPointerException, as in Java
+        if ( Primitive.NULL == obj )
+            throw new TargetError( new NullPointerException(
+                "Attempt to index a null value" ), this, callstack );
+
         // Map or Entry index access not applicable to strict java
         if ( !interpreter.getStrictJava() ) {
             // allow index access for maps
