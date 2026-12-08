@@ -399,6 +399,11 @@ class BSHPrimarySuffix extends SimpleNode
             "Attempt to access property on undefined variable or class name",
                 this, callstack );
 
+        // a property of null throws a NullPointerException, as in Java
+        if ( Primitive.NULL == obj )
+            throw new TargetError( new NullPointerException(
+                "Attempt to access property on null value" ), this, callstack );
+
         if ( obj instanceof Primitive )
             throw new EvalError("Attempt to access property on a primitive",
                 this, callstack );

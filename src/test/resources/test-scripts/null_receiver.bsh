@@ -62,4 +62,11 @@ catch (NullPointerException e) { assertEquals("Null Pointer while evaluating: o.
 try { o.a.b += 5; fail(); }
 catch (NullPointerException e) { assertEquals("Null Pointer while evaluating: o.a.b", e.getMessage()); }
 
+// property: reading and assigning a property of null
+pn = null;
+try { pn{"x"}; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access property on null value", e.getMessage()); }
+try { pn{"x"} = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access property on null value", e.getMessage()); }
+
 complete();
