@@ -1,0 +1,41 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// Writing into a map, list, entry or entry array reports the collection's
+// own error, and a missing Map.Entry[] key is reported as for a single entry.
+
+// Map.Entry[]: a missing key on assignment is an error, as for a single entry
+Map.Entry[] es = {new AbstractMap.SimpleEntry("k", 1)};
+assert(isEvalError("No such property: zz", 'es["zz"] = 2;'));
+assert(isEvalError("No such property: zz", 'es{"zz"} = 2;'));
+assert(isEvalError("No such property: zz", 'es.zz = 2;'));
+assert(isEvalError("No such property: zz", 'es["zz"] += 1;'));
+assert(isEvalError("No such property: 5", 'es[5] = 1;'));
+Map.Entry se = new AbstractMap.SimpleEntry("k", 1);
+assert(isEvalError("No such property: zz", 'se["zz"] = 2;'));
+assertTrue(void == es["zz"]);
+
+// Map.Entry[] and Map.Entry: a compound assignment to an existing key
+es["k"] += 1;
+assertEquals(2, es[0].getValue());
+es["k"]++;
+assertEquals(3, es[0].getValue());
+se["k"] += 1;
+assertEquals(2, se.getValue());
+Map.Entry[] ne = {new AbstractMap.SimpleEntry("k", null)};
+ne["k"] ??= 3;
+assertEquals(3, ne[0].getValue());
+
+// Map.Entry[]: a null element has no key
+Map.Entry[] withNull = new Map.Entry[] {null, new AbstractMap.SimpleEntry("k", 1)};
+assertEquals(1, withNull["k"]);
+withNull["k"] = 2;
+assertEquals(2, withNull[1].getValue());
+assertTrue(void == withNull["zz"]);
+Map.Entry[] onlyNull = new Map.Entry[] {null};
+assertTrue(void == onlyNull["k"]);
+assert(isEvalError("No such property: k", 'onlyNull["k"] = 1;'));
+
+complete();

@@ -1077,8 +1077,9 @@ public final class Reflect {
 
     @SuppressWarnings("rawtypes")
     public static Entry getEntryForKey(Object key, Entry[] entries) {
+        // a null element has no key
         for ( Entry ntre : entries )
-            if ( key.equals(ntre.getKey()) )
+            if ( null != ntre && key.equals(ntre.getKey()) )
                 return ntre;
         return null;
     }
@@ -1108,9 +1109,13 @@ public final class Reflect {
         }
 
         Class<?> cls = obj.getClass();
-        if ( Types.isPropertyTypeEntryList(cls) )
-            return getEntryForKey(propName, (Entry[]) obj)
-                    .setValue(Primitive.unwrap(value));
+        if ( Types.isPropertyTypeEntryList(cls) ) {
+            Entry entre = getEntryForKey(propName, (Entry[]) obj);
+            if ( null != entre )
+                return entre.setValue(Primitive.unwrap(value));
+            throw new ReflectError("No such property setter: " + propName
+                    + " for type: " + StringUtil.typeString(obj));
+        }
 
         if ( obj instanceof Class )
             cls = (Class) obj;

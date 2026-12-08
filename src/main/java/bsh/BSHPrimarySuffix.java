@@ -299,8 +299,13 @@ class BSHPrimarySuffix extends SimpleNode
             }
             if ( numeric && length > idx && -length < idx )
                 index = idx;
-            else if (toLHS)
-                return new LHS(Reflect.getEntryForKey(key, (Entry[]) obj));
+            else if (toLHS) {
+                Entry entry = Reflect.getEntryForKey(key, (Entry[]) obj);
+                // a missing key is an error, as for a single entry
+                if ( null == entry )
+                    throw new EvalError("No such property: " + key, this, callstack);
+                return new LHS(entry);
+            }
             else
                 return getProperty(obj, key, callstack);
         } else if ( index > length )
