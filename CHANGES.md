@@ -3,6 +3,8 @@
 
 ## 3.0.1 (in progress)
 
+A recursion that never ends now throws a `StackOverflowError` that a script can catch, and `finally` blocks run, as in Java. Uncaught, it and an `OutOfMemoryError` are reported at the statement that caused them, and `Interpreter.eval` throws a `TargetError` with the error as its target. Before, the error escaped the interpreter, even inside a `try`, and ended the host thread with a raw `java.lang.StackOverflowError`. A `catch` clause whose type can't be resolved, such as `catch (NoSuchType e)`, is also an error every time now; before, it caught every exception from the second time it ran.
+
 ## 3.0.0
 
 A class whose method or constructor signature names a type that can't be found, such as `class C { NoSuchType m() { ... } }`, or a Java class whose signature names a class missing from the classpath, now fails where it's first used with a `NoClassDefFoundError` that a script can catch, and `eval()` callers get an `EvalError`. Before, the error ended the interpreter, skipping `catch` and `finally` blocks. Once the missing class is declared, the next use works (#926).
