@@ -191,6 +191,11 @@ class BSHPrimarySuffix extends SimpleNode
                 if ( !toLHS && Primitive.VOID == obj )
                     return Primitive.VOID;
 
+                // a field of null throws a NullPointerException, as in Java
+                if ( toLHS && Primitive.NULL == obj )
+                    throw new UtilTargetError( new NullPointerException(
+                        "Attempt to access field '" +field+"' on null value" ) );
+
                 if ( toLHS ) try {
                     return Reflect.getLHSObjectField(obj, field);
                 } catch (Throwable t) {
@@ -228,6 +233,10 @@ class BSHPrimarySuffix extends SimpleNode
         // an error in the index expression itself passes through as it is
         Object indexVal = callerInfo.jjtGetChild(idx).eval(
                 callstack, interpreter );
+        // a null index throws a NullPointerException, as unboxing does in Java
+        if ( Primitive.NULL == indexVal )
+            throw new TargetError( new NullPointerException(
+                "null value as array index" ), callerInfo, callstack );
         try {
             if ( !(indexVal instanceof Primitive) )
                 indexVal = Types.castObject(
@@ -256,6 +265,11 @@ class BSHPrimarySuffix extends SimpleNode
         Object obj, boolean toLHS,
         CallStack callstack, Interpreter interpreter )
                 throws EvalError {
+        // indexing null throws a NullPointerException, as in Java
+        if ( Primitive.NULL == obj )
+            throw new TargetError( new NullPointerException(
+                "Attempt to index a null value" ), this, callstack );
+
         // Map or Entry index access not applicable to strict java
         if ( !interpreter.getStrictJava() ) {
             // allow index access for maps
@@ -388,6 +402,11 @@ class BSHPrimarySuffix extends SimpleNode
             throw new EvalError(
             "Attempt to access property on undefined variable or class name",
                 this, callstack );
+
+        // a property of null throws a NullPointerException, as in Java
+        if ( Primitive.NULL == obj )
+            throw new TargetError( new NullPointerException(
+                "Attempt to access property on null value" ), this, callstack );
 
         if ( obj instanceof Primitive )
             throw new EvalError("Attempt to access property on a primitive",

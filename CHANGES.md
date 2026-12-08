@@ -3,6 +3,8 @@
 
 ## 3.0.1 (in progress)
 
+Using `null` as an array, list, map or object now throws a `NullPointerException` that a script can catch, as in Java. This covers indexing null (`a[0]`, `a[0] = 1`, `m["k"]`), assigning a field of null (`p.x = 1`, `p.x += 1`, `o.a.b = 5`, `pts[0].x = 1`), a property of null (`p{"x"}`), a `null` array or list index (`a[n]` with `Integer n = null`), `throw null` and `synchronized (null)`. Before, most of these ended the script with an error no `catch` or `finally` could handle, such as `Not an array or List type`, `No such property: x` or `LHS evaluation: Null Pointer …`; a `null` index or `throw null` gave an `EvalException` with a misleading message, and `synchronized (null)` ran the block without locking anything. Reading a field of null or calling a method on it already threw a `NullPointerException`.
+
 ## 3.0.0
 
 A class whose method or constructor signature names a type that can't be found, such as `class C { NoSuchType m() { ... } }`, or a Java class whose signature names a class missing from the classpath, now fails where it's first used with a `NoClassDefFoundError` that a script can catch, and `eval()` callers get an `EvalError`. Before, the error ended the interpreter, skipping `catch` and `finally` blocks. Once the missing class is declared, the next use works (#926).
