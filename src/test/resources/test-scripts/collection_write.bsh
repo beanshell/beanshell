@@ -1,0 +1,107 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// Writing into a map, list, entry or entry array reports the collection's
+// own error, and a missing Map.Entry[] key is reported as for a single entry.
+
+// Map.Entry[]: a missing key on assignment is an error, as for a single entry
+Map.Entry[] es = {new AbstractMap.SimpleEntry("k", 1)};
+assert(isEvalError("No such property: zz", 'es["zz"] = 2;'));
+assert(isEvalError("No such property: zz", 'es{"zz"} = 2;'));
+assert(isEvalError("No such property: zz", 'es.zz = 2;'));
+assert(isEvalError("No such property: zz", 'es["zz"] += 1;'));
+assert(isEvalError("No such property: 5", 'es[5] = 1;'));
+Map.Entry se = new AbstractMap.SimpleEntry("k", 1);
+assert(isEvalError("No such property: zz", 'se["zz"] = 2;'));
+assertTrue(void == es["zz"]);
+
+// Map.Entry[] and Map.Entry: a compound assignment to an existing key
+es["k"] += 1;
+assertEquals(2, es[0].getValue());
+es["k"]++;
+assertEquals(3, es[0].getValue());
+se["k"] += 1;
+assertEquals(2, se.getValue());
+Map.Entry[] ne = {new AbstractMap.SimpleEntry("k", null)};
+ne["k"] ??= 3;
+assertEquals(3, ne[0].getValue());
+
+// Map.Entry[]: a null element has no key
+Map.Entry[] withNull = new Map.Entry[] {null, new AbstractMap.SimpleEntry("k", 1)};
+assertEquals(1, withNull["k"]);
+withNull["k"] = 2;
+assertEquals(2, withNull[1].getValue());
+assertTrue(void == withNull["zz"]);
+Map.Entry[] onlyNull = new Map.Entry[] {null};
+assertTrue(void == onlyNull["k"]);
+assert(isEvalError("No such property: k", 'onlyNull["k"] = 1;'));
+
+// an unmodifiable map refuses a write with its own exception
+Map um = Collections.unmodifiableMap(new HashMap(Collections.singletonMap("a", 1)));
+try { um.a = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um["b"] = 1; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um{"a"} = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um["a"]++; fail(); }
+catch (UnsupportedOperationException e) { }
+try { um["a"] += 1; fail(); }
+catch (UnsupportedOperationException e) { }
+fin = false;
+try { try { um["a"] = 3; } finally { fin = true; } }
+catch (UnsupportedOperationException e) { }
+assertTrue(fin);
+assertEquals(1, um["a"]);
+
+// an unmodifiable or typed list refuses a write with its own exception
+List ul = Collections.unmodifiableList(new ArrayList(Arrays.asList(new Object[] {1})));
+try { ul[0] = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ul[0] += 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ul[0]++; fail(); }
+catch (UnsupportedOperationException e) { }
+List al = Arrays.asList(new Integer[] {1});
+try { al[0] = "s"; fail(); }
+catch (ArrayStoreException e) { }
+List cl = Collections.checkedList(new ArrayList(), Integer.class);
+cl.add(1);
+try { cl[0] = "s"; fail(); }
+catch (ClassCastException e) { assertTrue(e.getMessage().contains("String")); }
+List el = new ArrayList();
+try { el[0] = 1; fail(); }
+catch (IndexOutOfBoundsException e) { }
+
+// a TreeMap key that isn't Comparable, on write and on read
+Map tm = new TreeMap();
+tm.put("a", 1);
+try { tm[new Object()] = 2; fail(); }
+catch (ClassCastException e) { }
+try { tm[new Object()]; fail(); }
+catch (ClassCastException e) { }
+assertEquals(1, tm["a"]);
+
+// an immutable entry, alone or in an entry array, refuses a new value
+Map.Entry ie = new AbstractMap.SimpleImmutableEntry("k", 1);
+try { ie["k"] = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ie.k = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ie.value = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ie{"k"} = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+Map.Entry[] ies = {new AbstractMap.SimpleImmutableEntry("k", 1)};
+try { ies["k"] = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ies.k = 2; fail(); }
+catch (UnsupportedOperationException e) { }
+try { ies["k"] += 1; fail(); }
+catch (UnsupportedOperationException e) { }
+assertEquals(1, ie.getValue());
+assertEquals(1, ies[0].getValue());
+
+complete();

@@ -200,6 +200,12 @@ class LHS implements ParserConstants, Serializable {
         if ( type == LOOSETYPE_FIELD )
             return nameSpace.getVariable( varName );
 
+        // an existing entry, e.g. the target of es["k"] += 1
+        if ( type == MAP_ENTRY && object instanceof Entry ) {
+            Object value = ((Entry) object).getValue();
+            return value == null ? Primitive.NULL : value;
+        }
+
         throw new InterpreterError("LHS type");
     }
 
@@ -360,7 +366,7 @@ class LHS implements ParserConstants, Serializable {
             return val;
         } else if ( type == MAP_ENTRY ) {
             if ( object instanceof Entry )
-                return ((Entry) object).setValue(val);
+                return Reflect.setEntryValue((Entry) object, val);
             // returns a Map.Entry of key and value pair
             return new MapEntry(object, val);
         } else
