@@ -324,6 +324,8 @@ class LHS implements ParserConstants, Serializable {
             if ( e.getCause() instanceof ClassCastException
                     || e.getCause() instanceof Error )
                 throw new UtilTargetError(e.getCause());
+            if ( e.getCause() instanceof UtilEvalError )
+                throw (UtilEvalError) e.getCause();
             // name the reason, such as a final field, not its wrapper
             Throwable reason = null == e.getCause() ? e : e.getCause();
             throw new UtilEvalError(

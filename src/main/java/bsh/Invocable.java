@@ -690,6 +690,9 @@ class FieldAccess extends Invocable {
         catch (Error e) { // the class failed to initialize; the JVM wraps only exceptions
             throw new InvocationTargetException(e);
         }
+        catch (UtilEvalError e) {
+            throw new InvocationTargetException(e);
+        }
         catch (Throwable ite) {
             throw new InvocationTargetException(ite.getCause());
         }

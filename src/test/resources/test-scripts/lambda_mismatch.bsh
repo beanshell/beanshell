@@ -109,6 +109,52 @@ catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Cannot convert
 ws.task = () -> { };
 assertNotNull(ws.held);
 
+// a value for a typed field of a scripted class or a Java class
+class TypedFields {
+    Runnable r;
+    static Runnable sr;
+    java.util.List l;
+}
+tf = new TypedFields();
+fieldRuns = 0;
+void mismatch(bsh.EvalException e) {
+    assertTrue(e.getMessage(), e.getMessage().contains("Cannot convert a 1-parameter lambda to java.lang.Runnable"));
+    assertFalse(e.getMessage(), e.getMessage().contains("can't access field"));
+}
+try { tf.r ??= x -> x; fail(); }
+catch (bsh.EvalException e) { mismatch(e); }
+assertNull(tf.r);
+tf.r = () -> { fieldRuns++; };
+fitting = tf.r;
+try { tf.r = x -> x; fail(); }
+catch (bsh.EvalException e) { mismatch(e); }
+assertSame(fitting, tf.r);
+tf.r.run();
+assertEquals(1, fieldRuns);
+try { TypedFields.sr = x -> x; fail(); }
+catch (bsh.EvalException e) { mismatch(e); }
+TypedFields.sr = () -> { fieldRuns++; };
+TypedFields.sr.run();
+assertEquals(2, fieldRuns);
+fin = false;
+try { try { tf.r = x -> x; } finally { fin = true; } }
+catch (bsh.EvalException e) { }
+assertTrue(fin);
+try { tf.l = x -> x; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Not a functional interface")); }
+
+try { javaOuter.task = x -> x; fail(); }
+catch (bsh.EvalException e) { mismatch(e); }
+javaOuter.task = () -> { fieldRuns++; };
+javaOuter.task.run();
+assertEquals(3, fieldRuns);
+try { InnerClass.sharedTask = x -> x; fail(); }
+catch (bsh.EvalException e) { mismatch(e); }
+InnerClass.sharedTask = () -> { fieldRuns++; };
+InnerClass.sharedTask.run();
+assertEquals(4, fieldRuns);
+InnerClass.sharedTask = null;
+
 // an argument to an imported object's method
 importObject(Optional.of(1));
 try { ifPresent(() -> 1); fail(); }
