@@ -1,0 +1,241 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// An operator applied to an operand it can't handle gives an error that a
+// script can catch, and a finally block runs (#932).
+
+noReturn() { }
+
+// binary operators: a null or void operand
+try { null + 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null value or 'null' literal")); }
+try { 1 * null; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null value or 'null' literal")); }
+try { null && true; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null value or 'null' literal")); }
+try { undefinedVar + 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of undefined variable, class, or 'void' literal")); }
+try { undefinedVar < 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of undefined variable, class, or 'void' literal")); }
+try { true && noReturn(); fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of undefined variable, class, or 'void' literal")); }
+
+// binary operators: operands of the wrong type
+try { "a" - 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Use of non + operator with String")); }
+try { "a" < "b"; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Use of non + operator with String")); }
+try { new int[] {1} - 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Use of invalid operator \"-\" with array or List type")); }
+try { new ArrayList() - 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Use of invalid operator \"-\" with array or List type")); }
+try { new Object() < 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Operator: \"<\" inappropriate for objects")); }
+try { true + 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Type mismatch in operator.")); }
+try { 1 << 1.5; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Can't shift floatingpoint values")); }
+try { 1.5f << 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Can't shift float values")); }
+try { "a" * 1.5; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Repeat count must be an integral number")); }
+try { "a" * -1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Negative repeat operand")); }
+
+// binary operators that don't apply to the operand type, which were
+// reported as an internal error
+try { true < false; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"<\"")); }
+try { true - false; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"-\"")); }
+try { true ** false; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"**\"")); }
+try { true >>> false; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \">>>\"")); }
+try { 1 && 2; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"&&\"")); }
+try { 1L || 2L; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"||\"")); }
+try { 1w && 2w; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"&&\"")); }
+try { 1.5 & 2.5; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"&\"")); }
+try { 1.5f | 1f; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"|\"")); }
+try { 1.5w ^ 2.5w; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"^\"")); }
+
+// unary operators: a null or void operand that isn't a typed wrapper
+ux = null;
+try { -ux; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+try { ux++; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+assertNull(ux);
+Object ox = null;
+try { -ox; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+try { -null; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+try { !null; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+try { -undefinedVar; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of undefined object or 'void' literal")); }
+try { undefinedVar++; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of undefined object or 'void' literal")); }
+try { !noReturn(); fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of undefined object or 'void' literal")); }
+
+// unary operators: a null of a wrapper type throws a NullPointerException,
+// as in Java and as the binary operators do
+Integer ix = null;
+try { -ix; fail(); }
+catch (NullPointerException e) { assertEquals("null value with unary operator \"-\"", e.getMessage()); }
+try { ~ix; fail(); }
+catch (NullPointerException e) { assertEquals("null value with unary operator \"~\"", e.getMessage()); }
+try { ix++; fail(); }
+catch (NullPointerException e) { assertEquals("null value with unary operator \"++\"", e.getMessage()); }
+try { --ix; fail(); }
+catch (NullPointerException e) { assertEquals("null value with unary operator \"--\"", e.getMessage()); }
+assertNull(ix);
+Character cx = null;
+try { cx++; fail(); }
+catch (NullPointerException e) { assertEquals("null value with unary operator \"++\"", e.getMessage()); }
+Boolean bx = null;
+try { !bx; fail(); }
+catch (NullPointerException e) { assertEquals("null value with unary operator \"!\"", e.getMessage()); }
+Integer[] ia = { null };
+try { ia[0]++; fail(); }
+catch (NullPointerException e) { assertEquals("null value with unary operator \"++\"", e.getMessage()); }
+// a null that isn't a plain variable gives an EvalException, as the binary
+// operators do
+try { -ia[0]; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+ob = object();
+ob.x = null;
+try { -ob.x; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+// an operator that doesn't apply to the wrapper type is still a type error
+try { !ix; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+try { -bx; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("illegal use of null object or 'null' literal")); }
+
+// unary operators: operands of the wrong type
+try { -true; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Operator inappropriate for boolean")); }
+boolean bt = true;
+try { bt++; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Operator inappropriate for boolean")); }
+assertTrue(bt);
+try { -"a"; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Unary operation \"-\" inappropriate for object")); }
+sa = "a";
+try { sa++; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Unary operation \"++\" inappropriate for object")); }
+assertEquals("a", sa);
+
+// unary operators that don't apply to the operand type, which were
+// reported as an internal error
+try { !1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand type for unary operator \"!\"")); }
+try { !'a'; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand type for unary operator \"!\"")); }
+try { !1L; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand type for unary operator \"!\"")); }
+try { !1w; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand type for unary operator \"!\"")); }
+try { !1.5; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand type for unary operator \"!\"")); }
+try { ~1.5; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand type for unary operator \"~\"")); }
+try { ~1.5f; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand type for unary operator \"~\"")); }
+
+// compound assignment: errors from the operation leave the variable unchanged
+int ia1 = 1;
+try { ia1 += null; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Illegal use of null object or 'null' literal")); }
+assertEquals(1, ia1);
+ss = "a";
+try { ss -= 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Use of non + operator with String")); }
+assertEquals("a", ss);
+int[] arr = { 1 };
+try { arr -= 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Use of invalid operator \"-\" with array or List type")); }
+Object oc = new Object();
+try { oc += 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Non primitive value in operator")); }
+boolean bc = true;
+try { bc += 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Type mismatch in operator.")); }
+try { bc += true; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("bad operand types for binary operator \"+\"")); }
+assertTrue(bc);
+double dc = 1;
+try { dc <<= 1; fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Can't shift floatingpoint values")); }
+assertEquals(1.0, dc, 0.0);
+
+// a switch label of the wrong type
+try { switch (1) { case "a": fail(); } fail(); }
+catch (bsh.EvalException e) { assertThat(e.getMessage(), containsString("Type mismatch in operator.")); }
+
+// strict Java mode
+Object so = new Object();
+String strict1 = null, strict2 = null;
+setStrictJava(true);
+try { so - 1; } catch (bsh.EvalException e) { strict1 = e.getMessage(); }
+try { null - 1; } catch (bsh.EvalException e) { strict2 = e.getMessage(); }
+setStrictJava(false);
+assertThat(strict1, containsString("Operator: \"-\" inappropriate for objects"));
+assertThat(strict2, containsString("illegal use of null value or 'null' literal"));
+
+// catch (Exception e) catches it, and finally runs
+caught = false;
+try { "a" - 1; }
+catch (Exception e) { caught = true; }
+assertTrue(caught);
+ran = false;
+try {
+    try { !1; }
+    finally { ran = true; }
+} catch (bsh.EvalException e) { }
+assertTrue(ran);
+
+// the error is located at the expression, not the enclosing statement
+try {
+    if (true) {
+        b = true < false;
+    }
+    fail();
+} catch (bsh.EvalException e) {
+    assertEquals(212, e.getErrorLineNumber());
+}
+
+// unchanged: an arithmetic exception is still the Java exception
+try { 1 / 0; fail(); }
+catch (ArithmeticException e) { assertEquals("/ by zero", e.getMessage()); }
+try { 1 % 0; fail(); }
+catch (ArithmeticException e) { assertEquals("/ by zero", e.getMessage()); }
+
+// unchanged: operators on valid operands
+assertEquals(-5, -5);
+Integer iw = 5;
+iw++;
+assertEquals(6, iw);
+assertFalse(!true);
+assertEquals(-2, ~1);
+byte bn = 1;
+bn += 1000;
+assertEquals((byte) -23, bn);
+String sn = null;
+sn += "a";
+assertEquals("nulla", sn);
+assertEquals("ab", "a" + "b");
+assertTrue(true & true);
+
+complete();
