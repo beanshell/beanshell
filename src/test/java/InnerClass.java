@@ -1,6 +1,9 @@
 
 public class InnerClass {
 
+    public Runnable task;
+    public static Runnable sharedTask;
+
     public static class Inner {
         public int x = 5;
         public static int y=6;

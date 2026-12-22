@@ -1346,6 +1346,26 @@ public class BshLambdaTest {
         }
     }
 
+    @Test
+    public void a_security_guard_veto_via_a_typed_field_is_reported_and_not_catchable() throws Exception {
+        bsh.security.SecurityGuard noRunnables = new bsh.security.SecurityGuard() {
+            public boolean canImplements(Class<?> iface) { return iface != Runnable.class; }
+        };
+        Interpreter.mainSecurityGuard.add(noRunnables);
+        try {
+            new Interpreter().eval(
+                "class GuardedField { Runnable r; } g = new GuardedField();"
+                + " try { g.r = () -> {}; } catch (Throwable t) { }");
+            fail("expected a SecurityError from the field assignment");
+        } catch (EvalError expected) {
+            assertFalse(expected.toString(), expected instanceof EvalException);
+            assertTrue(expected.getMessage(), expected.getMessage().contains(
+                "Can't implement this interface: java.lang.Runnable"));
+        } finally {
+            Interpreter.mainSecurityGuard.remove(noRunnables);
+        }
+    }
+
     // Reflect.scriptedInterfaceConstant's recursive superinterface-constant lookup,
     // at a second level: a_scripted_interface_constant_is_readable_through_a_lambda_wrapper
     // above already covers one level (K2 extends K); this closes Task 14's remaining gap.
