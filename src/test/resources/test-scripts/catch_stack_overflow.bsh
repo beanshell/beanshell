@@ -1,0 +1,47 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// A runaway recursion throws a StackOverflowError that a script can catch,
+// and a catch clause keeps its type.
+
+// a catch type that can't be resolved stays an error, and never becomes a
+// catch-all on a later run
+unresolved() {
+    try { throw new RuntimeException("x"); }
+    catch (NoSuchCatchType e) { return "caught"; }
+}
+assert(isEvalError("Class: NoSuchCatchType not found", "unresolved();"));
+assert(isEvalError("Class: NoSuchCatchType not found", "unresolved();"));
+
+// recursion that never ends, in a typed, a loose and a class method
+int typed(int n) { return typed(n + 1); }
+loose(n) { return loose(n + 1); }
+class Recurse { int r(int n) { return r(n + 1); } }
+fin = false;
+try { try { typed(1); fail(); } finally { fin = true; } }
+catch (StackOverflowError e) { }
+assertTrue(fin);
+try { loose(1); fail(); }
+catch (StackOverflowError e) { }
+try { new Recurse().r(1); fail(); }
+catch (StackOverflowError e) { }
+try { typed(1); fail(); }
+catch (Throwable e) { assertThat(e, instanceOf(StackOverflowError.class)); }
+
+// through a try and finally, or a catch that doesn't match, at every level
+throughFinally(n) { try { return throughFinally(n + 1); } finally { } }
+try { throughFinally(1); fail(); }
+catch (StackOverflowError e) { }
+throughCatch(n) { try { return throughCatch(n + 1); } catch (Exception e) { return -1; } }
+try { throughCatch(1); fail(); }
+catch (StackOverflowError e) { }
+try { throughCatch(1); fail(); }
+catch (StackOverflowError e) { }
+
+// the script carries on, and recursion that ends still works
+int bounded(int n) { return n < 100 ? bounded(n + 1) : n; }
+assertEquals(100, bounded(1));
+
+complete();

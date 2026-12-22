@@ -97,6 +97,10 @@ class BSHBlock extends SimpleNode {
             // First node is the expression on which to sync
             Node exp = jjtGetChild(0);
             Object syncValue = exp.eval(callstack, interpreter);
+            // synchronizing on null throws a NullPointerException, as in Java
+            if ( Primitive.NULL == syncValue )
+                throw new TargetError( new NullPointerException(
+                    "null value in synchronized" ), this, callstack );
             synchronized( syncValue ) { // Do the actual synchronization
                 return evalBlock(
                     callstack, interpreter, overrideNamespace, null/*filter*/);
