@@ -104,7 +104,7 @@ assert(isEvalError("Cannot cast", "Math.sqrt(null);"));
 int[] ax = {1, 2, 3};
 assert(isEvalError("Array index does not evaluate to an integer", "ax[\"1\"];"));
 assert(isEvalError("Array index does not evaluate to an integer", "ax[true];"));
-assert(isEvalError("Array index does not evaluate to an integer", "ax[null];"));
+assert(isEvalError("null value as array index", "ax[null];"));
 assert(isEvalError("length does not evaluate to an integer", "new int[\"3\"];"));
 assert(isEvalError("length does not evaluate to an integer", "new int[true];"));
 assert(isEvalError("length does not evaluate to an integer", "new int[null];"));

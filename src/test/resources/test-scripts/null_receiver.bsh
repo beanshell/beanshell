@@ -1,0 +1,109 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// Using null as an array, list, map or object throws a NullPointerException
+// that a script can catch, as in Java.
+
+// index: reading, assigning and compound assigning an element of null
+int[] a = null;
+try { a[0]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+try { a[0] = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+try { a[0] += 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+List l = null;
+try { l[0]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+Map m = null;
+try { m["a"]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+try { m["a"] = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+un = null;
+try { un[0]; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to index a null value", e.getMessage()); }
+fin = false;
+try { try { a[0]; } finally { fin = true; } }
+catch (NullPointerException e) { }
+assertTrue(fin);
+
+// field: assigning and compound assigning a field of null
+java.awt.Point p = null;
+try { p.x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+try { p.x += 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+try { p.x++; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+up = null;
+try { up.y = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'y' on null value", e.getMessage()); }
+try { (p).x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+try { (p).x += 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+java.awt.Point[] pa = new java.awt.Point[1];
+try { pa[0].x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+java.awt.Point noPoint() { return null; }
+try { noPoint().x = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access field 'x' on null value", e.getMessage()); }
+// reading one already threw
+try { p.x; fail(); }
+catch (NullPointerException e) { }
+
+// a field of a field of null
+o = null;
+try { o.a.b = 5; fail(); }
+catch (NullPointerException e) { assertEquals("Null Pointer while evaluating: o.a.b", e.getMessage()); }
+try { o.a.b += 5; fail(); }
+catch (NullPointerException e) { assertEquals("Null Pointer while evaluating: o.a.b", e.getMessage()); }
+
+// property: reading and assigning a property of null
+pn = null;
+try { pn{"x"}; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access property on null value", e.getMessage()); }
+try { pn{"x"} = 1; fail(); }
+catch (NullPointerException e) { assertEquals("Attempt to access property on null value", e.getMessage()); }
+
+// throw: throwing null
+try { throw null; fail(); }
+catch (NullPointerException e) { assertEquals("null value in throw", e.getMessage()); }
+RuntimeException noException = null;
+try { throw noException; fail(); }
+catch (NullPointerException e) { assertEquals("null value in throw", e.getMessage()); }
+try { throw "not a throwable"; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("must be Throwable type")); }
+
+// synchronized: locking null, without running the block
+ran = false;
+try { synchronized (null) { ran = true; } fail(); }
+catch (NullPointerException e) { assertEquals("null value in synchronized", e.getMessage()); }
+assertFalse(ran);
+Object noLock = null;
+try { synchronized (noLock) { ran = true; } fail(); }
+catch (NullPointerException e) { assertEquals("null value in synchronized", e.getMessage()); }
+assertFalse(ran);
+synchronized (new Object()) { ran = true; }
+assertTrue(ran);
+
+// index: a null index into an array or list
+int[] ia = {1, 2};
+Integer noIndex = null;
+try { ia[noIndex]; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+try { ia[noIndex] = 3; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+List il = new ArrayList();
+il.add(1);
+try { il[noIndex]; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+try { ia[noIndex:]; fail(); }
+catch (NullPointerException e) { assertEquals("null value as array index", e.getMessage()); }
+try { ia["0"]; fail(); }
+catch (bsh.EvalException e) { assertTrue(e.getMessage().contains("Array index does not evaluate to an integer")); }
+
+complete();

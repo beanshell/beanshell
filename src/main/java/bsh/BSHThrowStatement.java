@@ -37,6 +37,11 @@ class BSHThrowStatement extends SimpleNode
     {
         Object obj = jjtGetChild(0).eval(callstack, interpreter);
 
+        // throwing null throws a NullPointerException, as in Java
+        if ( Primitive.NULL == obj )
+            throw new TargetError( new NullPointerException(
+                "null value in throw" ), this, callstack );
+
         if(!(obj instanceof Throwable))
             throw new EvalException("Expression in 'throw' must be Throwable type",
                 this, callstack );
