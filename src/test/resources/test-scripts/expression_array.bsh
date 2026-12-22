@@ -331,7 +331,7 @@ assert(isEvalError("Error in array initializer: Cannot cast null value to primit
 ar = new int {1, 0, 11, 22, 0};
 assertThat(ar, valueString('{1I, 0I, 11I, 22I, 0I}'));
 assert(isEvalError("Array index does not evaluate to an integer", "ar[false];"));
-assert(isEvalError("Array index does not evaluate to an integer", "ar[null];"));
+assert(isEvalError("null value as array index", "ar[null];"));
 assert(isEvalError("Array index does not evaluate to an integer", "ar[true];"));
 assert(isEvalError("Array index does not evaluate to an integer", 'ar["2"];'));
 assertEquals(22i, ar['\003']);
