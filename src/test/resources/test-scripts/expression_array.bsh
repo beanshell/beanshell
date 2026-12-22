@@ -343,13 +343,18 @@ assert(isEvalError("Error array get index: Index 3 out-of-bounds for length 2", 
 assert(isEvalError("Error array get index: Index 3 out-of-bounds for length 2", "((List) {1,2})[3];"));
 assert(isEvalError("Not an array or List type", "''[1];"));
 assert(isEvalError("Class: Unknow.ObjectType not found in namespace", "new Unknow.ObjectType[0];"));
-assert(isEvalError("Incompatible initializer. Allocation calls for a 2 dimensional array, but initializer is a 1 dimensional array", "new int[][] {};"));
 assert(isEvalError("Error in array initializer: Cannot cast primitive value to object type [Z", "new {{false}, true};"));
 assert(isEvalError("Incompatible type: Object[] in initializer of array type: Object at position: 1", "new {{{new Object()}}, new {new Object()}};"));
 assert(isEvalError('Error in array initializer: Cannot cast String with value "ab" to int', "new int {'ab'};"));
 assert(isEvalError("Void in array initializer, position 0", "new Object {void};"));
 assert(isEvalError("Invalid Intializer for int, at position: 0", "new int[] {{1}};"));
 assert(isEvalError("ArrayStoreException", 'store={"foo"}; store[0]=1;'));
+
+// an empty initializer makes an empty array of the declared dimensions
+assertEquals(int[][].class, new int[][] {}.getClass());
+int[][] eia = {};
+assertEquals(int[][].class, eia.getClass());
+assertEquals(String[][].class, new String[][] {}.getClass());
 
 // a null value element makes a loose typed literal use the wrapper type
 nl = {1, 2, null};

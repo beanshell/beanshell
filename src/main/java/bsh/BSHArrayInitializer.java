@@ -74,8 +74,13 @@ class BSHArrayInitializer extends SimpleNode {
      * @throws EvalError produced by thrown type errors */
     public Object eval( Class<?> baseType, int dimensions, CallStack callstack,
             Interpreter interpreter ) throws EvalError {
-        if ( 0 == jjtGetNumChildren() )
+        if ( 0 == jjtGetNumChildren() ) {
+            // an empty {} with a declared dimension is an empty array, as
+            // in Java, e.g. new TreeSet[]{} or List[] l = {}
+            if ( dimensions > 0 )
+                return Array.newInstance(baseType, new int[dimensions]);
             dimensions = 0;
+        }
 
         // we may infer the baseType, assume they are the same
         Class<?> inferType = baseType;
@@ -290,7 +295,7 @@ class BSHArrayInitializer extends SimpleNode {
                 return BshArray.toEntries(type, value);
             return Types.castObject(value, type, Types.CAST);
         } catch ( UtilEvalError e ) {
-            e.toEvalError(this, callstack);
+            throw e.toEvalError("Error in array initializer", this, callstack);
         }
         return value;
     }
