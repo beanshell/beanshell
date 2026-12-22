@@ -555,7 +555,7 @@ public class Interpreter
                     Object ret;
                     try {
                         ret = node.eval(callstack, this);
-                    } catch ( NoClassDefFoundError e ) {
+                    } catch ( NoClassDefFoundError | StackOverflowError | OutOfMemoryError e ) {
                         throw new TargetError(e.toString(), e, node, callstack, false);
                     }
 
@@ -775,7 +775,7 @@ public class Interpreter
 
                     try {
                         retVal = node.eval(callstack, localInterpreter);
-                    } catch ( NoClassDefFoundError e ) {
+                    } catch ( NoClassDefFoundError | StackOverflowError | OutOfMemoryError e ) {
                         throw new TargetError(e.toString(), e, node, callstack, false);
                     }
 
