@@ -51,12 +51,46 @@ class BSHUnaryExpression extends SimpleNode implements ParserConstants
                 LHS lhs = ((BSHPrimaryExpression)node).toLHS(
                     callstack, interpreter );
                 return lhsUnaryOperation( lhs, interpreter.getStrictJava() );
-            } else
-                return
-                    unaryOperation( node.eval(callstack, interpreter), kind );
+            } else {
+                Object operand = node.eval(callstack, interpreter);
+                if ( operand == Primitive.NULL )
+                    checkNullOperand( variableType(node, callstack) );
+                return unaryOperation( operand, kind );
+            }
         } catch ( UtilEvalError e ) {
             throw e.toEvalError( this, callstack );
         }
+    }
+
+    /** The declared type of an operand that is a plain variable name.
+     * @param node the operand
+     * @param callstack the evaluation call stack
+     * @return the variable's type, or null when untyped or not a variable
+     * @throws UtilEvalError thrown by getVariableImpl */
+    private Class<?> variableType( Node node, CallStack callstack )
+            throws UtilEvalError {
+        if ( node.jjtGetNumChildren() != 1
+                || !(node.jjtGetChild(0) instanceof BSHAmbiguousName) )
+            return null;
+        Variable var = callstack.top().getVariableImpl(
+            ((BSHAmbiguousName) node.jjtGetChild(0)).text, true );
+        return null == var ? null : var.getType();
+    }
+
+    /** Apply Java's null rule to a null operand of a wrapper type, as the
+     * binary operators do: a null Integer, Character or other Number, or a
+     * null Boolean with !, throws a NullPointerException. Any other null is
+     * rejected by the operation itself.
+     * @param type the operand's declared type, or null when untyped
+     * @throws UtilTargetError for a null wrapper */
+    private void checkNullOperand( Class<?> type ) throws UtilTargetError {
+        if ( null == type )
+            return;
+        if ( kind == BANG ? type == Boolean.class
+                : Number.class.isAssignableFrom(type)
+                    || type == Character.class )
+            throw new UtilTargetError( new NullPointerException(
+                "null value with unary operator " + tokenImage(kind) ) );
     }
 
     private Object lhsUnaryOperation( LHS lhs, boolean strictJava )
@@ -65,6 +99,8 @@ class BSHUnaryExpression extends SimpleNode implements ParserConstants
         Interpreter.debug("lhsUnaryOperation");
         Object prevalue, postvalue;
         prevalue = lhs.getValue();
+        if ( prevalue == Primitive.NULL )
+            checkNullOperand( lhs.getDeclaredType() );
         postvalue = unaryOperation(prevalue, kind);
 
         Object retVal;
@@ -104,7 +140,7 @@ class BSHUnaryExpression extends SimpleNode implements ParserConstants
             op = new Primitive((BigDecimal) op);
 
         if ( !(op instanceof Primitive) )
-            throw new UtilEvalError( "Unary operation " + tokenImage(kind)
+            throw new UtilEvalException( "Unary operation " + tokenImage(kind)
                 + " inappropriate for object" );
 
         Primitive result = Operators.unaryOperation((Primitive) op, kind);

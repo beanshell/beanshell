@@ -24,4 +24,8 @@ public class InnerClass {
         }
     }
 
+    public class WithTask {
+        public WithTask(Runnable task) { }
+    }
+
 }
