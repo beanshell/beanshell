@@ -397,6 +397,10 @@ public class NameSpace
             } catch (final UtilTargetError e) {
                 throw new UtilTargetError(
                         "Variable assignment: " + name + ": " + e.getMessage(), e.getCause());
+            } catch (final UtilEvalException e) {
+                // an error the script can catch, such as a lambda that doesn't fit
+                throw new UtilEvalException(
+                        "Variable assignment: " + name + ": " + e.getMessage(), e);
             } catch (final UtilEvalError e) {
                 throw new UtilEvalError(
                         "Variable assignment: " + name + ": " + e.getMessage(), e);
