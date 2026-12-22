@@ -91,6 +91,9 @@ public class BshArray {
                     : Array.getLength(array);
             throw new UtilTargetError("Index " + index
                     + " out-of-bounds for length " + len, e1);
+        } catch( RuntimeException e1 ) {
+            // the list refused the element, e.g. an unmodifiable list
+            throw new UtilTargetError(e1);
         }
     }
 
