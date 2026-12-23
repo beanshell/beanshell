@@ -47,10 +47,8 @@ class BSHTryStatement extends SimpleNode
     {
         int i = 0;
 
-        if (jjtGetChild(i) instanceof BSHTryWithResources) {
+        if (jjtGetChild(i) instanceof BSHTryWithResources)
             this.tryWithResources = ((BSHTryWithResources) jjtGetChild(i++));
-            this.tryWithResources.eval(callstack, interpreter);
-        }
 
         BSHBlock tryBlock = (BSHBlock) jjtGetChild(i++);
 
@@ -85,9 +83,17 @@ class BSHTryStatement extends SimpleNode
         */
         EvalError uncaught = null;
         int callstackDepth = callstack.depth();
+        NameSpace enclosingNameSpace = callstack.top();
+        List<Variable> resources = new ArrayList<>();
         try {
             Interpreter.debug("Evaluate try block");
             try {
+                // The resources are scoped to the statement, and errors
+                // creating them go to its catch and finally (JLS 14.20.3)
+                if (null != this.tryWithResources) {
+                    callstack.swap(new BlockNameSpace(enclosingNameSpace, blockId));
+                    this.tryWithResources.open(callstack, interpreter, resources);
+                }
                 ret = tryBlock.eval(callstack, interpreter);
             } catch ( OutOfMemoryError | StackOverflowError | NoClassDefFoundError e ) {
                 throw new TargetError(e.toString(), e, tryBlock, callstack, false);
@@ -123,24 +129,27 @@ class BSHTryStatement extends SimpleNode
             while ( callstack.depth() > callstackDepth )
                 callstack.pop();
         } finally {
-            // unwrap the target error, recording each layer's original
-            // trace against the newly unwrapped target
-            while ( null != thrown && thrown.getCause() instanceof TargetError ) {
-                TargetError nested = (TargetError) thrown.getCause();
-                Throwable next = nested.getTarget();
-                if ( null != next && next != nested )
-                    TargetError.recordOriginalLocation(
-                        next, nested.getRawMessage(), nested.getNode(), nested.getCallStack() );
-                thrown = next;
-            }
+            if (null != this.tryWithResources)
+                callstack.swap(enclosingNameSpace);
+
+            thrown = unwrap(thrown);
 
             // try block finished auto close try-with-resources
             if (null != this.tryWithResources) {
                 Interpreter.debug("Try with resources: autoClose");
-                List<Throwable> tlist = this.tryWithResources.autoClose();
-                for (Throwable t: tlist) // Java 9/10 treats this differently from 8
-                    if (null != thrown && thrown != t)
+                List<Throwable> tlist = BSHTryWithResources.autoClose(resources);
+                for (Throwable t: tlist) { // Java 9/10 treats this differently from 8
+                    // a scripted close() reaches us wrapped like the try block's errors
+                    t = unwrap(t);
+                    if (null == thrown) {
+                        // the try block completed, so the first close
+                        // error is the statement's exception
+                        thrown = t;
+                        uncaught = new TargetError(
+                            "Closing resource", t, this.tryWithResources, callstack, true);
+                    } else if (thrown != t)
                         thrown.addSuppressed(t);
+                }
             }
         }
 
@@ -185,8 +194,7 @@ class BSHTryStatement extends SimpleNode
                     // We must create a new BlockNameSpace to hold the catch
                     // parameter and swap it on the stack after initializing it.
 
-                    NameSpace enclosingNameSpace = callstack.top();
-                    BlockNameSpace cbNameSpace = new BlockNameSpace(callstack.top(), blockId);
+                    BlockNameSpace cbNameSpace = new BlockNameSpace(enclosingNameSpace, blockId);
 
                     try {
                         if ( mcType == BSHMultiCatch.UNTYPED )
@@ -229,5 +237,19 @@ class BSHTryStatement extends SimpleNode
 
         // no exception return
         return ret instanceof ReturnControl ? ret : Primitive.VOID;
+    }
+
+    /** Unwrap the target error, recording each layer's original trace
+     * against the newly unwrapped target. */
+    private static Throwable unwrap(Throwable thrown) {
+        while ( null != thrown && thrown.getCause() instanceof TargetError ) {
+            TargetError nested = (TargetError) thrown.getCause();
+            Throwable next = nested.getTarget();
+            if ( null != next && next != nested )
+                TargetError.recordOriginalLocation(
+                    next, nested.getRawMessage(), nested.getNode(), nested.getCallStack() );
+            thrown = next;
+        }
+        return thrown;
     }
 }

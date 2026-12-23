@@ -120,7 +120,7 @@ public class TryStatementTest {
         eval(
             "try (x = new String()) {",
                 "return x;",
-            "} catch (Exception e) {}"
+            "}"
         );
     }
 

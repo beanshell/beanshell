@@ -18,7 +18,6 @@ public class BSHAutoCloseable extends BSHTypedVariableDeclaration {
     public String typeName;
     public Class<?> type;
     public String name;
-    public AutoCloseable ths;
     public Variable varThis;
 
     public BSHAutoCloseable(int id) { super(id);  }
@@ -51,13 +50,6 @@ public class BSHAutoCloseable extends BSHTypedVariableDeclaration {
 
     public String getName() {
         return name;
-    }
-
-    public void close() throws Throwable {
-        if (null != this.varThis)
-           this.ths = (AutoCloseable) this.varThis.getValue();
-       if (null != this.ths)
-           this.ths.close();
     }
 
     public Class<?> getType() {
