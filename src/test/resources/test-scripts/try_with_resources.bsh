@@ -1,0 +1,135 @@
+#!/bin/java bsh.Interpreter
+
+source("TestHarness.bsh");
+source("Assert.bsh");
+
+// try-with-resources follows JLS 14.20.3: errors creating a resource go to
+// the statement's own catch and finally, the resources created so far are
+// closed in reverse order, a close error after a normal body is thrown, and
+// the resource variables are scoped to the statement.
+
+class Res implements AutoCloseable {
+    List log; String name; boolean failClose;
+    Res(List log, String name, boolean failClose) {
+        this.log = log; this.name = name; this.failClose = failClose;
+    }
+    public void close() {
+        log.add("close " + name);
+        if (failClose) throw new IllegalStateException("close " + name);
+    }
+}
+
+// a failing resource goes to the statement's own catch and finally
+log = new ArrayList();
+try (r = new FileReader("no/such/file")) {
+    log.add("body");
+} catch (FileNotFoundException e) {
+    log.add("catch");
+} finally {
+    log.add("finally");
+}
+assertEquals("[catch, finally]", log.toString());
+
+// the resources created before the failing one are closed, in reverse order
+log = new ArrayList();
+try (a = new Res(log, "a", false); b = new Res(log, "b", false); c = new FileReader("no/such/file")) {
+    log.add("body");
+} catch (FileNotFoundException e) {
+    log.add("catch");
+}
+assertEquals("[close b, close a, catch]", log.toString());
+
+// resources close in reverse order, before the catch
+log = new ArrayList();
+try (a = new Res(log, "a", false); Res b = new Res(log, "b", false)) {
+    log.add("body");
+    throw new RuntimeException("body");
+} catch (RuntimeException e) {
+    log.add("catch");
+}
+assertEquals("[body, close b, close a, catch]", log.toString());
+
+// a close error after a normal body is the statement's exception, and
+// later close errors are suppressed on it
+log = new ArrayList();
+caught = null;
+try (a = new Res(log, "a", true); b = new Res(log, "b", true)) {
+    log.add("body");
+} catch (IllegalStateException e) {
+    caught = e;
+}
+assertEquals("[body, close b, close a]", log.toString());
+assertEquals("close b", caught.getMessage());
+assertEquals(1, caught.getSuppressed().length);
+assertEquals("close a", caught.getSuppressed()[0].getMessage());
+
+// a close error after a return still throws
+log = new ArrayList();
+Object returns() {
+    try (r = new Res(log, "r", true)) { return "returned"; }
+}
+try { returns(); fail(); }
+catch (IllegalStateException e) { assertEquals("close r", e.getMessage()); }
+
+// a close error with a body exception is suppressed on the body exception
+log = new ArrayList();
+try {
+    try (r = new Res(log, "r", true)) { throw new RuntimeException("body"); }
+    fail();
+} catch (RuntimeException e) {
+    assertEquals("body", e.getMessage());
+    assertEquals("close r", e.getSuppressed()[0].getMessage());
+}
+
+// a close() that throws the body's exception doesn't suppress it on itself
+class Rethrow implements AutoCloseable {
+    RuntimeException ex = new RuntimeException("same");
+    public void close() { throw ex; }
+}
+try {
+    try (r = new Rethrow()) { throw r.ex; }
+    fail();
+} catch (RuntimeException e) {
+    assertEquals("same", e.getMessage());
+    assertEquals(0, e.getSuppressed().length);
+}
+
+// each run of a recursive method closes its own resource
+log = new ArrayList();
+recurse(int depth) {
+    try (r = new Res(log, "r" + depth, false)) {
+        if (depth < 2) recurse(depth + 1);
+    }
+}
+recurse(0);
+assertEquals("[close r2, close r1, close r0]", log.toString());
+
+// a null resource is not closed
+try (Res r = null) { assertTrue(r == null); }
+
+// the resource variables are scoped to the statement
+try (java.io.StringReader sr = new java.io.StringReader("x")) { }
+assertTrue(sr == void);
+try (sr = new java.io.StringWriter()) { }
+assertTrue(sr == void);
+try (sr = new java.io.StringReader("x")) {
+    throw new RuntimeException();
+} catch (RuntimeException e) {
+    assertTrue(sr == void);
+} finally {
+    assertTrue(sr == void);
+}
+
+// the body still assigns enclosing variables
+read = 0;
+try (sr = new java.io.StringReader("x")) { read = sr.read(); }
+assertEquals((int) 'x', read);
+
+// a resource that is not AutoCloseable is an error the statement's catch takes
+try (s = new String()) {
+    fail();
+} catch (EvalError e) {
+    assertTrue(e.getMessage().contains("does not implement java.lang.AutoCloseable"));
+}
+
+complete();

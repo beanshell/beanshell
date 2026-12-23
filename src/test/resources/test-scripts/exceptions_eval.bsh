@@ -345,7 +345,7 @@ try {
 }
 
 try {
-    try (x = new String()) {return x;} catch (Exception e) {}
+    try (x = new String()) {return x;}
 } catch (Exception ex) {
     Matcher m = Pattern.compile("The resource (.*) does not implement java.lang.AutoCloseable.").matcher(ex.getMessage());
     String err = "Expected [The resource (.*) does not implement java.lang.AutoCloseable.] got ["+ex.getMessage()+"]";
