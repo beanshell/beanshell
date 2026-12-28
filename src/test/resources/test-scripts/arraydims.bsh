@@ -188,4 +188,18 @@ assert(isEvalError("cannot assign number 2147483648.0 to type int", 'new int[214
 func(String[] list[]) { return list[0][0]; }
 assertEquals("value", func(new String[][] {{"value"}}));
 
+// A length that calls the method again leaves the lengths before it alone
+int[][] nested(int n) { return new int[n][n > 1 ? nested(n - 1).length : 1]; }
+assertArrayEquals(new int[3][2], nested(3));
+int[][][] partial(int n) { return new int[n][n > 1 ? partial(n - 1).length : 1][]; }
+assertArrayEquals(new int[3][2][], partial(3));
+
+// A loose typed initializer infers its dimensions each time
+wrap(x) { return {x}; }
+assertArrayEquals(new int[] {1}, wrap(1));
+assertArrayEquals(new int[][] {new int[] {5, 6}}, wrap(new int[] {5, 6}));
+assertArrayEquals(new int[] {2}, wrap(2));
+for (i = 0; i < 2; i++)
+    assertArrayEquals(new Object[][] {null}, {null});
+
 complete();
