@@ -382,12 +382,12 @@ class Types {
         if (rhsType == null)
             return !lhsType.isPrimitive();
 
-        // prim numeric type can be boxed and assigned to number
-        if ( lhsType == Number.class
-            && rhsType != Character.TYPE
-            && rhsType != Boolean.TYPE
-        )
-            return true;
+        // Only a primitive that boxes to a Number subtype can use this shortcut.
+        // Reference arguments still have to satisfy Java reference assignability.
+        if ( lhsType == Number.class && rhsType.isPrimitive() ) {
+            Class<?> boxed = Primitive.wrapperMap.get(rhsType);
+            return boxed != null && Number.class.isAssignableFrom(boxed);
+        }
 
         // General case prim type to wrapper or vice versa.
         // I don't know if this is faster than a flat list of 'if's like above.

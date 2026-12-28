@@ -38,6 +38,47 @@ import bsh.org.objectweb.asm.Opcodes;
 @RunWith(FilteredTestRunner.class)
 public class ReflectTest {
 
+    public static class NumberOverloads {
+        public static String choose(Number value, int mode) {
+            return "number";
+        }
+
+        public static String choose(Object value, int mode) {
+            return "object";
+        }
+    }
+
+    private static Object invokeChoose(BshClassManager manager, Object value, Integer mode)
+            throws Exception {
+        return Reflect.invokeStaticMethod(manager, NumberOverloads.class, "choose",
+                new Object[] { value, mode }, null);
+    }
+
+    @Test
+    public void matches_javac_when_boxing_to_number_is_applicable() throws Exception {
+        BshClassManager manager = new Interpreter().getClassManager();
+        // Unboxing the second argument makes both overloads enter the boxing phase.
+        Integer mode = 1;
+        assertEquals(NumberOverloads.choose("string", mode),
+                invokeChoose(manager, "string", mode));
+        assertEquals(NumberOverloads.choose(Boolean.TRUE, mode),
+                invokeChoose(manager, Boolean.TRUE, mode));
+        Character character = 'a';
+        assertEquals(NumberOverloads.choose(character, mode),
+                invokeChoose(manager, character, mode));
+        int[] array = { 1 };
+        assertEquals(NumberOverloads.choose(array, mode),
+                invokeChoose(manager, array, mode));
+
+        Long wrapper = 2L;
+        assertEquals(NumberOverloads.choose(wrapper, mode),
+                invokeChoose(manager, wrapper, mode));
+        assertEquals(NumberOverloads.choose(2L, mode),
+                invokeChoose(manager, new Primitive(2L), mode));
+        assertEquals(NumberOverloads.choose(null, mode),
+                invokeChoose(manager, Primitive.NULL, mode));
+    }
+
     @Test
     public void is_generated_class() throws Exception {
         Class<?> type = (Class<?>) eval(
