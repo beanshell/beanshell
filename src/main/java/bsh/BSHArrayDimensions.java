@@ -35,49 +35,38 @@ package bsh;
 class BSHArrayDimensions extends SimpleNode
 {
     private static final long serialVersionUID = 1L;
-    public Class<?> baseType;
     public int numDefinedDims;
     public int numUndefinedDims;
-    /**
-        The Length in each defined dimension.  This value set by the eval()
-        Since the values can come from Expressions we should be re-eval()d each
-        time.
-    */
-    public int [] definedDimensions;
     BSHArrayDimensions(int id) { super(id); }
 
     public void addDefinedDimension() { numDefinedDims++; }
     public void addUndefinedDimension() { numUndefinedDims++; }
 
-    public Object eval(
-            Class<?> type, CallStack callstack, Interpreter interpreter )
-        throws EvalError
-    {
-        Interpreter.debug("array base type = ", type);
-        baseType = type;
-
-        return eval( callstack, interpreter );
-    }
-
     /**
         Evaluate the structure of the array in one of two ways:
 
             a) an initializer exists, evaluate it and return
-            the fully constructed array object, also record the dimensions
-            of that array
+            the fully constructed array object
 
-            b) evaluate and record the lengths in each dimension and
-            return void.
+            b) evaluate the length of each defined dimension into lengths
+            and return void.
 
-        The structure of the array dims is maintained in dimensions.
+        Nothing is kept in this node, since another evaluation of it can
+        run before this one is done: a length can be a call of the method
+        that the allocation is in.
+
+        @param baseType the base type of the array
+        @param lengths receives the length of each defined dimension
     */
-    public Object eval( CallStack callstack, Interpreter interpreter )
+    Object eval( Class<?> baseType, int [] lengths,
+            CallStack callstack, Interpreter interpreter )
         throws EvalError
     {
+        Interpreter.debug("array base type = ", baseType);
         Node child = jjtGetChild(0);
 
         /*
-            Child is array initializer.  Evaluate it and fill in the
+            Child is array initializer.  Evaluate it and check the
             dimensions it returns.  Initialized arrays are always fully defined
             (no undefined dimensions to worry about).
             The syntax uses the undefinedDimension count.
@@ -92,27 +81,25 @@ class BSHArrayDimensions extends SimpleNode
             if ( !initValue.getClass().isArray() )
                 return initValue;
 
-            definedDimensions = BshArray.dimensions(initValue);
-
-            // loose typed array inferred dimensions
+            // loose typed arrays infer their dimensions, which can differ
+            // each time
             if ( -1 == numUndefinedDims )
-                numUndefinedDims = definedDimensions.length;
+                return initValue;
 
             // Compare with number of dimensions actually created with the
             // number specified (syntax uses the undefined ones here)
-            if ( definedDimensions.length != numUndefinedDims )
+            int dimensions = Types.arrayDimensions(initValue.getClass());
+            if ( dimensions != numUndefinedDims )
                 throw new EvalException(
                 "Incompatible initializer. Allocation calls for a " +
                 numUndefinedDims+ " dimensional array, but initializer is a " +
-                definedDimensions.length + " dimensional array", this, callstack );
+                dimensions + " dimensional array", this, callstack );
 
             return initValue;
         }
         else
         // Evaluate the defined dimensions of the array
         {
-            definedDimensions = new int[ numDefinedDims ];
-
             for(int i = 0; i < numDefinedDims; i++)
             {
                 // an error in the length expression itself passes through
@@ -120,7 +107,7 @@ class BSHArrayDimensions extends SimpleNode
                 try {
                     if ( !Types.isNumeric(Primitive.unwrap(length)) )
                         throw Types.castError("int", StringUtil.typeString(length), Types.ASSIGNMENT);
-                    definedDimensions[i] = (int) Primitive.castWrapper(Integer.TYPE, length);
+                    lengths[i] = (int) Primitive.castWrapper(Integer.TYPE, length);
                 }
                 catch(Exception e)
                 {

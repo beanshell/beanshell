@@ -20,6 +20,7 @@
 
 package bsh;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static bsh.TestUtil.script;
@@ -29,7 +30,10 @@ import org.junit.Test;
 import java.io.StringReader;
 import java.lang.ref.WeakReference;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class InterpreterConcurrencyTest {
@@ -89,6 +93,37 @@ public class InterpreterConcurrencyTest {
             }
         };
         measureConcurrentTime(runnable, 30, 30, 100);
+        interpreter.getNameSpace().clear();
+    }
+
+    @Test(timeout = 30000)
+    public void multi_threaded_array_allocation_keeps_its_own_lengths() throws Exception {
+        final Interpreter interpreter = new Interpreter();
+        final This callable = (This) interpreter.eval(
+            "grid(a, b) { return new int[a.call()][b.call()]; } return this;");
+        final CountDownLatch halfway = new CountDownLatch(1);
+        final CountDownLatch otherDone = new CountDownLatch(1);
+        final Callable<Integer> two = () -> 2, five = () -> 5, seven = () -> 7;
+        // the other thread allocates between the two lengths of this one
+        final Callable<Integer> three = () -> {
+            halfway.countDown();
+            otherDone.await();
+            return 3;
+        };
+        final FutureTask<Object> other = new FutureTask<>(() -> {
+            halfway.await();
+            try {
+                return callable.invokeMethod("grid", new Object[] { five, seven });
+            } finally {
+                otherDone.countDown();
+            }
+        });
+        final Thread thread = new Thread(other);
+        thread.setDaemon(true);
+        thread.start();
+        assertArrayEquals(new int[2][3],
+            (int[][]) callable.invokeMethod("grid", new Object[] { two, three }));
+        assertArrayEquals(new int[5][7], (int[][]) other.get());
         interpreter.getNameSpace().clear();
     }
 

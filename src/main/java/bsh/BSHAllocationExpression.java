@@ -326,18 +326,20 @@ class BSHAllocationExpression extends SimpleNode
             throws EvalError {
         /*
             dimensionsNode can return either a fully initialized array or VOID.
-            when VOID the prescribed array dimensions (defined and undefined)
-            are contained in the node.
+            when VOID the length of each defined dimension is in lengths and
+            the number of undefined dimensions is contained in the node.
         */
-        Object result = dimensionsNode.eval( type, callstack, interpreter );
+        int [] lengths = new int [dimensionsNode.numDefinedDims];
+        Object result = dimensionsNode.eval( type, lengths, callstack, interpreter );
         if ( result != Primitive.VOID )
             return result;
         else
-            return arrayNewInstance( type, dimensionsNode, callstack, interpreter );
+            return arrayNewInstance( type, dimensionsNode, lengths, callstack, interpreter );
     }
 
     /**
-        Create an array of the dimensions specified in dimensionsNode.
+        Create an array of the dimensions specified in dimensionsNode, with
+        lengths for the defined ones.
         dimensionsNode may contain a number of "undefined" as well as "defined"
         dimensions.
         <p>
@@ -367,7 +369,7 @@ class BSHAllocationExpression extends SimpleNode
         see below.
     */
     private Object arrayNewInstance(
-            Class<?> type, BSHArrayDimensions dimensionsNode,
+            Class<?> type, BSHArrayDimensions dimensionsNode, int [] lengths,
             CallStack callstack, Interpreter interpreter) throws EvalError {
         if ( dimensionsNode.numUndefinedDims > 0 ) {
             Object proto = Array.newInstance(
@@ -376,8 +378,7 @@ class BSHAllocationExpression extends SimpleNode
         }
 
         try {
-            Object arr = Array.newInstance(
-                type, dimensionsNode.definedDimensions);
+            Object arr = Array.newInstance( type, lengths );
             return arr;
         } catch( NegativeArraySizeException e1 ) {
             throw new TargetError( e1, this, callstack );
