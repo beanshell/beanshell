@@ -199,8 +199,12 @@ class Operators implements ParserConstants {
             return ((Comparable<T>)lhs).compareTo(rhs);
         if (lhs instanceof Boolean)
             return booleanBinaryOperation( (Boolean) lhs, (Boolean) rhs, kind );
-        if (COMPARABLE_OPS.contains(kind))
+        if (COMPARABLE_OPS.contains(kind)) {
+            if (lhs instanceof Double || lhs instanceof Float)
+                return doubleBinaryBooleanOperations(
+                    ((Number) lhs).doubleValue(), ((Number) rhs).doubleValue(), kind);
             return comparableBinaryBooleanOperations((Comparable<T>) lhs, rhs, kind);
+        }
         if (lhs instanceof BigInteger)
             return bigIntegerBinaryOperation( (BigInteger) lhs, (BigInteger) rhs, kind );
         if (lhs instanceof BigDecimal)
@@ -255,6 +259,37 @@ class Operators implements ParserConstants {
         }
         throw new UtilEvalException("bad operand types for binary operator "
             + SimpleNode.tokenImage(kind));
+    }
+
+    // Unlike compareTo, Java's operators treat -0.0 and 0.0 as equal, and NaN as
+    // unequal to everything. Widening a float to double is exact.
+    private static Boolean doubleBinaryBooleanOperations(double lhs, double rhs, int kind) {
+        switch(kind)
+        {
+            // boolean
+            case LT:
+            case LTX:
+                return lhs < rhs;
+
+            case GT:
+            case GTX:
+                return lhs > rhs;
+
+            case LE:
+            case LEX:
+                return lhs <= rhs;
+
+            case GE:
+            case GEX:
+                return lhs >= rhs;
+
+            case NE:
+                return lhs != rhs;
+
+            case EQ:
+            default:
+                return lhs == rhs;
+        }
     }
 
     static <T> Boolean comparableBinaryBooleanOperations(Comparable<T> lhs, T rhs, int kind) {
@@ -461,7 +496,15 @@ class Operators implements ParserConstants {
             + SimpleNode.tokenImage(kind));
     }
 
-    // returns Object covering both Double and Boolean return types
+    // True when finite operands gave a result too large for a double. An operand
+    // that is already infinite is ordinary Java arithmetic, not an overflow.
+    private static boolean isOverflow(double lhs, double rhs, double result)
+    {
+        return Double.isInfinite(result)
+            && !Double.isInfinite(lhs) && !Double.isInfinite(rhs);
+    }
+
+    // returns Object covering both Double and BigDecimal return types
     static Object doubleBinaryOperation(double lhs, double rhs, int kind)
             throws UtilEvalError
     {
@@ -469,17 +512,17 @@ class Operators implements ParserConstants {
         {
             // arithmetic
             case PLUS:
-                if ( lhs > 0d && (Double.MAX_VALUE - lhs) < rhs )
+                if ( isOverflow(lhs, rhs, lhs + rhs) )
                     break;
                 return lhs + rhs;
 
             case MINUS:
-                if ( lhs < 0d && (-Double.MAX_VALUE - lhs) > -rhs )
+                if ( isOverflow(lhs, rhs, lhs - rhs) )
                     break;
                 return lhs - rhs;
 
             case STAR:
-                if ( lhs != 0 && Double.MAX_VALUE / lhs < rhs )
+                if ( isOverflow(lhs, rhs, lhs * rhs) )
                     break;
                 return lhs * rhs;
 
@@ -493,7 +536,7 @@ class Operators implements ParserConstants {
             case POWER:
             case POWERX:
                 double check = Math.pow(lhs, rhs);
-                if ( Double.isInfinite(check) )
+                if ( isOverflow(lhs, rhs, check) )
                     break;
                 return check;
 

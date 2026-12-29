@@ -186,9 +186,10 @@ public final class Primitive implements Serializable {
         if (value instanceof Float)
             return new Primitive(value.floatValue());
         if ( Types.isFloatingpoint(number) ) {
-            if ( !Double.isInfinite(value.doubleValue()) )
-                return new Primitive(value.doubleValue());
-            return new Primitive((BigDecimal) number);
+            if ( number instanceof BigDecimal
+                    && Double.isInfinite(value.doubleValue()) )
+                return new Primitive((BigDecimal) number);
+            return new Primitive(value.doubleValue());
         }
         BigInteger bi = number instanceof BigInteger
                 ? (BigInteger) number : BigInteger.valueOf(value.longValue());
